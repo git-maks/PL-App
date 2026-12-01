@@ -1,20 +1,19 @@
-/*
- * Material Design 3 tokens for UniQuest.
- * Seed colour: working navy for Politechnika Lubelska (replace with the official brand colour
- * from the university's identity guidelines when available – only this file changes).
- */
+/* Material Design 3 roles based on the Politechnika Lubelska brand red. */
 :root {
 	color-scheme: light;
 
+	--uq-brand: #bb181c;
+	--uq-on-brand: #ffffff;
+
 	/* Colour roles – light */
-	--md-sys-color-primary: #1f5aa6;
-	--md-sys-color-on-primary: #ffffff;
-	--md-sys-color-primary-container: #d6e3ff;
-	--md-sys-color-on-primary-container: #001b3d;
-	--md-sys-color-secondary: #545f71;
+	--md-sys-color-primary: var(--uq-brand);
+	--md-sys-color-on-primary: var(--uq-on-brand);
+	--md-sys-color-primary-container: #ffdad7;
+	--md-sys-color-on-primary-container: #410006;
+	--md-sys-color-secondary: #785650;
 	--md-sys-color-on-secondary: #ffffff;
-	--md-sys-color-secondary-container: #d8e3f8;
-	--md-sys-color-on-secondary-container: #111c2b;
+	--md-sys-color-secondary-container: #f3d9d4;
+	--md-sys-color-on-secondary-container: #2e1714;
 	--md-sys-color-tertiary: #7a5900;
 	--md-sys-color-on-tertiary: #ffffff;
 	--md-sys-color-tertiary-container: #ffdea6;
@@ -26,20 +25,20 @@
 	--md-sys-color-success: #1b6d2f;
 	--md-sys-color-success-container: #a3f5a8;
 	--md-sys-color-on-success-container: #002107;
-	--md-sys-color-surface: #f9f9ff;
-	--md-sys-color-on-surface: #191c20;
-	--md-sys-color-surface-variant: #e0e2ec;
-	--md-sys-color-on-surface-variant: #43474e;
+	--md-sys-color-surface: #fff8f6;
+	--md-sys-color-on-surface: #211a19;
+	--md-sys-color-surface-variant: #f4dedb;
+	--md-sys-color-on-surface-variant: #554340;
 	--md-sys-color-surface-container-lowest: #ffffff;
-	--md-sys-color-surface-container-low: #f3f3fa;
-	--md-sys-color-surface-container: #ededf4;
-	--md-sys-color-surface-container-high: #e7e8ee;
-	--md-sys-color-surface-container-highest: #e2e2e9;
-	--md-sys-color-outline: #74777f;
-	--md-sys-color-outline-variant: #c4c6d0;
-	--md-sys-color-inverse-surface: #2e3036;
-	--md-sys-color-inverse-on-surface: #f0f0f7;
-	--md-sys-color-inverse-primary: #a9c7ff;
+	--md-sys-color-surface-container-low: #fdf1ef;
+	--md-sys-color-surface-container: #f8ebe8;
+	--md-sys-color-surface-container-high: #f2e5e2;
+	--md-sys-color-surface-container-highest: #ece0dd;
+	--md-sys-color-outline: #85716e;
+	--md-sys-color-outline-variant: #d7c2bf;
+	--md-sys-color-inverse-surface: #382e2c;
+	--md-sys-color-inverse-on-surface: #ffeeeb;
+	--md-sys-color-inverse-primary: #ffb3ad;
 	--md-sys-color-scrim: #000000;
 	--md-sys-color-shadow: #000000;
 
@@ -92,7 +91,7 @@
 	--uq-gutter: 20px;
 	--uq-max-width: 720px;
 	--uq-nav-height: 80px;
-	--uq-top-bar-height: 64px;
+	--uq-top-bar-height: 48px;
 	--uq-safe-bottom: env(safe-area-inset-bottom, 0px);
 	--uq-safe-top: env(safe-area-inset-top, 0px);
 }
@@ -100,14 +99,14 @@
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		color-scheme: dark;
-		--md-sys-color-primary: #a9c7ff;
-		--md-sys-color-on-primary: #003063;
-		--md-sys-color-primary-container: #00468c;
-		--md-sys-color-on-primary-container: #d6e3ff;
-		--md-sys-color-secondary: #bcc7db;
-		--md-sys-color-on-secondary: #263141;
-		--md-sys-color-secondary-container: #3c4758;
-		--md-sys-color-on-secondary-container: #d8e3f8;
+		--md-sys-color-primary: #ffb3ad;
+		--md-sys-color-on-primary: #5f0b0e;
+		--md-sys-color-primary-container: #591018;
+		--md-sys-color-on-primary-container: #ffdad7;
+		--md-sys-color-secondary: #dfbfb9;
+		--md-sys-color-on-secondary: #422823;
+		--md-sys-color-secondary-container: #51342f;
+		--md-sys-color-on-secondary-container: #ffded7;
 		--md-sys-color-tertiary: #f5bf48;
 		--md-sys-color-on-tertiary: #402d00;
 		--md-sys-color-tertiary-container: #5c4200;
@@ -119,33 +118,33 @@
 		--md-sys-color-success: #88d98e;
 		--md-sys-color-success-container: #005319;
 		--md-sys-color-on-success-container: #a3f5a8;
-		--md-sys-color-surface: #111318;
-		--md-sys-color-on-surface: #e2e2e9;
-		--md-sys-color-surface-variant: #43474e;
-		--md-sys-color-on-surface-variant: #c4c6d0;
-		--md-sys-color-surface-container-lowest: #0c0e13;
-		--md-sys-color-surface-container-low: #191c20;
-		--md-sys-color-surface-container: #1d2024;
-		--md-sys-color-surface-container-high: #282a2f;
-		--md-sys-color-surface-container-highest: #33353a;
-		--md-sys-color-outline: #8e9099;
-		--md-sys-color-outline-variant: #43474e;
-		--md-sys-color-inverse-surface: #e2e2e9;
-		--md-sys-color-inverse-on-surface: #2e3036;
-		--md-sys-color-inverse-primary: #1f5aa6;
+		--md-sys-color-surface: #171314;
+		--md-sys-color-on-surface: #f3e5e3;
+		--md-sys-color-surface-variant: #514240;
+		--md-sys-color-on-surface-variant: #d9c2bf;
+		--md-sys-color-surface-container-lowest: #100d0e;
+		--md-sys-color-surface-container-low: #201a1b;
+		--md-sys-color-surface-container: #251f20;
+		--md-sys-color-surface-container-high: #30282a;
+		--md-sys-color-surface-container-highest: #3b3234;
+		--md-sys-color-outline: #a48e8b;
+		--md-sys-color-outline-variant: #544443;
+		--md-sys-color-inverse-surface: #f3e5e3;
+		--md-sys-color-inverse-on-surface: #382e2c;
+		--md-sys-color-inverse-primary: var(--uq-brand);
 	}
 }
 
 :root[data-theme='dark'] {
 	color-scheme: dark;
-	--md-sys-color-primary: #a9c7ff;
-	--md-sys-color-on-primary: #003063;
-	--md-sys-color-primary-container: #00468c;
-	--md-sys-color-on-primary-container: #d6e3ff;
-	--md-sys-color-secondary: #bcc7db;
-	--md-sys-color-on-secondary: #263141;
-	--md-sys-color-secondary-container: #3c4758;
-	--md-sys-color-on-secondary-container: #d8e3f8;
+	--md-sys-color-primary: #ffb3ad;
+	--md-sys-color-on-primary: #5f0b0e;
+	--md-sys-color-primary-container: #591018;
+	--md-sys-color-on-primary-container: #ffdad7;
+	--md-sys-color-secondary: #dfbfb9;
+	--md-sys-color-on-secondary: #422823;
+	--md-sys-color-secondary-container: #51342f;
+	--md-sys-color-on-secondary-container: #ffded7;
 	--md-sys-color-tertiary: #f5bf48;
 	--md-sys-color-on-tertiary: #402d00;
 	--md-sys-color-tertiary-container: #5c4200;
@@ -157,20 +156,20 @@
 	--md-sys-color-success: #88d98e;
 	--md-sys-color-success-container: #005319;
 	--md-sys-color-on-success-container: #a3f5a8;
-	--md-sys-color-surface: #111318;
-	--md-sys-color-on-surface: #e2e2e9;
-	--md-sys-color-surface-variant: #43474e;
-	--md-sys-color-on-surface-variant: #c4c6d0;
-	--md-sys-color-surface-container-lowest: #0c0e13;
-	--md-sys-color-surface-container-low: #191c20;
-	--md-sys-color-surface-container: #1d2024;
-	--md-sys-color-surface-container-high: #282a2f;
-	--md-sys-color-surface-container-highest: #33353a;
-	--md-sys-color-outline: #8e9099;
-	--md-sys-color-outline-variant: #43474e;
-	--md-sys-color-inverse-surface: #e2e2e9;
-	--md-sys-color-inverse-on-surface: #2e3036;
-	--md-sys-color-inverse-primary: #1f5aa6;
+	--md-sys-color-surface: #171314;
+	--md-sys-color-on-surface: #f3e5e3;
+	--md-sys-color-surface-variant: #514240;
+	--md-sys-color-on-surface-variant: #d9c2bf;
+	--md-sys-color-surface-container-lowest: #100d0e;
+	--md-sys-color-surface-container-low: #201a1b;
+	--md-sys-color-surface-container: #251f20;
+	--md-sys-color-surface-container-high: #30282a;
+	--md-sys-color-surface-container-highest: #3b3234;
+	--md-sys-color-outline: #a48e8b;
+	--md-sys-color-outline-variant: #544443;
+	--md-sys-color-inverse-surface: #f3e5e3;
+	--md-sys-color-inverse-on-surface: #382e2c;
+	--md-sys-color-inverse-primary: var(--uq-brand);
 }
 
 @media (prefers-reduced-motion: reduce) {

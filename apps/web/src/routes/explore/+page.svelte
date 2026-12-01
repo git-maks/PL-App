@@ -2,7 +2,6 @@
 	import { href } from '#lib/paths';
 	import { university, faculties, programs, clubs } from '#lib/content';
 	import { search, type SearchDoc } from '#lib/content/search';
-	import TopAppBar from '#lib/components/TopAppBar.svelte';
 	import Card from '#lib/components/Card.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ListItem from '#lib/components/ListItem.svelte';
@@ -29,9 +28,9 @@
 	<meta name="description" content="Wydziały, kierunki studiów, koła naukowe i kampus Politechniki Lubelskiej w jednym miejscu." />
 </svelte:head>
 
-<TopAppBar title="Odkrywaj" compact />
-<div class="page">
-	<div class="search">
+<div class="page tab-page">
+	<h1 class="visually-hidden">Odkrywaj</h1>
+	<div class="search" role="search" aria-label="Kompendium">
 		<Icon name="search" />
 		<input type="search" bind:value={q} placeholder="Szukaj kierunku, koła, wydziału…" aria-label="Szukaj w kompendium" />
 	</div>
@@ -84,6 +83,7 @@
 	}
 	.search input {
 		flex: 1;
+		min-width: 0;
 		height: 100%;
 		border: none;
 		background: transparent;

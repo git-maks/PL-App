@@ -110,7 +110,7 @@
 <svelte:head><title>Drużyna · UniQuest</title></svelte:head>
 
 <AuthGate reason="Drużyny są dostępne dla bohaterów.">
-	<TopAppBar title="Drużyna" compact />
+	<TopAppBar title="Drużyna" />
 	<div class="page">
 		{#if !app.event}
 			<Card variant="tertiary"><p class="body-medium">Drużyny tworzy się podczas wydarzenia UniQuest.</p></Card>

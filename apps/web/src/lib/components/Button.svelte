@@ -85,8 +85,8 @@
 		min-height: 48px;
 	}
 	.filled {
-		background: var(--md-sys-color-primary);
-		color: var(--md-sys-color-on-primary);
+		background: var(--uq-brand);
+		color: var(--uq-on-brand);
 	}
 	.filled:hover {
 		box-shadow: var(--md-sys-elevation-1);

@@ -88,7 +88,7 @@
 	.display {
 		position: fixed;
 		inset: 0;
-		background: #0f2f5c;
+		background: #520817;
 		color: #fff;
 		display: flex;
 		flex-direction: column;

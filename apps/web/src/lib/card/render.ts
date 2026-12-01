@@ -23,6 +23,7 @@ export interface CardData {
 
 const W = 1080;
 const H = 1350;
+export const cardBackground = { start: '#520817', end: '#bb181c' };
 
 function loadImage(src: string): Promise<HTMLImageElement> {
 	return new Promise((resolve, reject) => {
@@ -74,8 +75,8 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
 
 	// Background
 	const bg = ctx.createLinearGradient(0, 0, W, H);
-	bg.addColorStop(0, '#0f2f5c');
-	bg.addColorStop(1, '#1f5aa6');
+	bg.addColorStop(0, cardBackground.start);
+	bg.addColorStop(1, cardBackground.end);
 	ctx.fillStyle = bg;
 	ctx.fillRect(0, 0, W, H);
 	ctx.fillStyle = 'rgba(255,255,255,0.05)';
@@ -116,7 +117,7 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
 		}
 	} else {
 		const id = identicon(d.seed);
-		ctx.fillStyle = '#d6e3ff';
+		ctx.fillStyle = '#ffdad7';
 		ctx.fillRect(ax, ay, as, as);
 		ctx.fillStyle = id.color;
 		const c = as / 10;

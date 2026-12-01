@@ -109,10 +109,25 @@ test('workshop search, details, faculty filter and the map tab', async ({ page }
 	await workshop.getByText('Druk 3D i obróbka CNC', { exact: true }).click();
 	await expect(description).toBeVisible();
 
-	const faculty = page.getByRole('combobox', { name: 'Wydział' });
-	await faculty.selectOption({ label: 'Wydział Zarządzania' });
+	const picker = page.getByRole('button', { name: 'Wybierz wydział', exact: true });
+	await picker.click();
+	const faculties = page.getByRole('dialog', { name: 'Wybierz wydział' });
+	await expect(faculties.getByRole('button', { name: 'Wszystkie wydziały', pressed: true })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(faculties).toBeHidden();
+	await expect(picker).toBeFocused();
+	await picker.click();
+	await faculties.getByRole('button', { name: 'Wydział Zarządzania', exact: true }).click();
 	await expect(page.getByRole('status')).toHaveText('Brak zajęć pasujących do wyszukiwania i filtrów.');
-	await faculty.selectOption({ label: 'Wydział Mechaniczny' });
+	await page.getByRole('button', { name: 'Wydział Zarządzania', exact: true }).click();
+	await expect(faculties.getByRole('button', { name: 'Wydział Zarządzania', pressed: true })).toBeVisible();
+	await faculties.getByRole('button', { name: 'Wszystkie wydziały' }).click();
+	await expect(picker).toBeVisible();
+	await expect(workshop).toBeVisible();
+	await picker.click();
+	await faculties.getByRole('button', { name: 'Wydział Mechaniczny', exact: true }).click();
+	const facultyBadge = page.getByRole('button', { name: 'Wydział Mechaniczny', exact: true }).getByText('WM', { exact: true });
+	const facultyColor = await facultyBadge.evaluate((badge) => getComputedStyle(badge).backgroundColor);
 	await expect(workshop).toBeVisible();
 
 	const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
@@ -121,6 +136,15 @@ test('workshop search, details, faculty filter and the map tab', async ({ page }
 	await map.click();
 	await expect(page.getByRole('heading', { name: 'Mapa kampusu' })).toBeVisible();
 	await expect(map).toHaveAttribute('aria-current', 'page');
+	const plan = page.getByRole('region', { name: 'Plan kampusu Politechniki Lubelskiej' });
+	const mechanical = plan.getByRole('button', { name: /Wydział Mechaniczny/ });
+	await expect(mechanical.getByText('WM', { exact: true })).toHaveCSS('background-color', facultyColor);
+	await expect(plan.getByText('WEiI', { exact: true })).not.toHaveCSS('background-color', facultyColor);
+	await mechanical.click();
+	await page.getByRole('dialog', { name: 'Wydział Mechaniczny' }).getByRole('link', { name: 'O wydziale' }).click();
+	await expect(page.getByRole('heading', { name: 'Wydział Mechaniczny', level: 1 })).toBeVisible();
+	await page.getByRole('link', { name: 'Wstecz', exact: true }).click();
+	await expect(page.getByRole('link', { name: /Wydział Mechaniczny/ }).getByText('WM', { exact: true })).toHaveCSS('background-color', facultyColor);
 });
 
 test('knowledge base search works offline-first and pages are accessible', async ({ page }) => {

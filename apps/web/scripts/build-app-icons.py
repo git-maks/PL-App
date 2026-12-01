@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parent.parent / "static" / "icons"
 OUT.mkdir(parents=True, exist_ok=True)
-NAVY, WHITE, GOLD, DARK = (31, 90, 166), (255, 255, 255), (245, 191, 72), (0, 27, 61)
+BRAND_RED, WHITE, GOLD, DARK = (187, 24, 28), (255, 255, 255), (245, 191, 72), (65, 0, 6)
 ROBOT = [
     "................",
     ".......GG.......",
@@ -26,7 +26,7 @@ ROBOT = [
 ]
 COL = {"W": WHITE, "G": GOLD, "N": DARK}
 
-def draw(size, art_ratio, rounded, bg=NAVY):
+def draw(size, art_ratio, rounded, bg=BRAND_RED):
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     if rounded:
@@ -58,5 +58,5 @@ badge.save(OUT / "badge-72.png")
 # SVG favicon
 rects = "".join(f'<rect x="{x+2}" y="{y+2}" width="1" height="1" fill="#{"%02x%02x%02x" % COL[ch]}"/>'
                 for y, row in enumerate(ROBOT) for x, ch in enumerate(row) if ch in COL)
-(OUT / "icon.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" shape-rendering="crispEdges"><rect width="20" height="20" rx="4" fill="#1f5aa6"/>{rects}</svg>\n')
+(OUT / "icon.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" shape-rendering="crispEdges"><rect width="20" height="20" rx="4" fill="#{"%02x%02x%02x" % BRAND_RED}"/>{rects}</svg>\n')
 print("ok")
