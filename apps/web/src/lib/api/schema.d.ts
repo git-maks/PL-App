@@ -1408,9 +1408,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            payload: string;
-                        };
+                        "application/json": components["schemas"]["StationPoster"];
                     };
                 };
                 403: components["responses"]["Problem"];
@@ -1458,6 +1456,183 @@ export interface paths {
                         "application/json": components["schemas"]["StaffStation"];
                     };
                 };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List draft, active and finished editions */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Event"][];
+                    };
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /** Create a draft edition in Europe/Warsaw */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EditionInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Event"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/events/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Activate a draft edition or finish an active edition */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: components["parameters"]["EventId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EditionStatus"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Event"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/admin/events/{eventId}/stations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all stations and their assigned moderators, including archived stations */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: components["parameters"]["EventId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminStation"][];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /** Create a station with a schedule and a unique QR identity for this edition */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: components["parameters"]["EventId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StationDetails"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Station"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -1556,7 +1731,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update station weights, points, team mode or staff */
+        /** Update station details, weights, team mode, moderators or archive status */
         patch: {
             parameters: {
                 query?: never;
@@ -1985,7 +2160,52 @@ export interface components {
             /** @default 15 */
             minutes: number;
         };
+        EditionInput: {
+            name: string;
+            /** @description Local date and time in Europe/Warsaw (YYYY-MM-DDTHH:mm) */
+            startsAt: string;
+            /** @description Local date and time in Europe/Warsaw (YYYY-MM-DDTHH:mm) */
+            endsAt: string;
+        };
+        EditionStatus: {
+            /** @enum {string} */
+            status: "active" | "finished";
+        };
+        AdminStation: {
+            station: components["schemas"]["Station"];
+            archived: boolean;
+            staffEmails: string[];
+        };
+        StationDetails: {
+            name: string;
+            description: string;
+            /** @enum {string} */
+            kind: "workshop" | "presentation" | "show" | "place";
+            faculty: string | null;
+            poi: string;
+            sessions: components["schemas"]["StationSlotInput"][];
+        };
+        StationSlotInput: {
+            /**
+             * Format: uuid
+             * @description Preserve the ID of an existing slot when editing
+             */
+            id?: string;
+            room: string;
+            /** @description Local date and time in the edition timezone (YYYY-MM-DDTHH:mm) */
+            startsAt: string;
+            /** @description Local date and time in the edition timezone (YYYY-MM-DDTHH:mm) */
+            endsAt: string;
+        };
+        StationPoster: {
+            payload: string;
+            station: components["schemas"]["Station"];
+            eventName: string;
+            timezone: string;
+        };
         StationPatch: {
+            details?: components["schemas"]["StationDetails"];
+            archived?: boolean;
             basePoints?: number;
             weights?: components["schemas"]["StatVector"];
             teamMinMembers?: number | null;

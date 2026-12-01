@@ -87,7 +87,9 @@ func (s *Service) SetReminder(ctx context.Context, userID, sessionID string, on 
 		return wrap("reminder", err)
 	}
 	tag, err := s.DB.Exec(ctx, `insert into session_reminders (user_id, session_id, notify_at)
-		select $1, id, starts_at - $3::interval from station_sessions where id = $2 and starts_at > now()
+		select $1, ss.id, ss.starts_at - $3::interval from station_sessions ss
+		join stations st on st.id = ss.station_id join events ev on ev.id = st.event_id
+		where ss.id = $2 and ss.starts_at > now() and not st.archived and ev.status = 'active'
 		on conflict (user_id, session_id) do nothing`, userID, sessionID, reminderLead.String())
 	if err != nil {
 		return wrap("reminder", err)
@@ -121,24 +123,23 @@ func (s *Service) SendDueReminders(ctx context.Context) (int, error) {
 		userID, station, room string
 		startsAt              time.Time
 	}
-	var list []due
-	err := s.tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `select r.user_id::text, st.name, ss.room, ss.starts_at from session_reminders r
-			join station_sessions ss on ss.id = r.session_id join stations st on st.id = ss.station_id
-			where r.sent_at is null and r.notify_at <= now() for update of r skip locked limit 200`)
-		if err != nil {
-			return err
-		}
-		list, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (due, error) {
-			var d due
-			err := r.Scan(&d.userID, &d.station, &d.room, &d.startsAt)
-			return d, err
-		})
-		if err != nil {
-			return err
-		}
-		_, err = tx.Exec(ctx, `update session_reminders set sent_at = now() where sent_at is null and notify_at <= now()`)
-		return err
+	rows, err := s.DB.Query(ctx, `with due as (
+		select r.user_id, r.session_id, st.name, ss.room, ss.starts_at
+		from session_reminders r join station_sessions ss on ss.id = r.session_id
+		join stations st on st.id = ss.station_id join events ev on ev.id = st.event_id
+		where r.sent_at is null and r.notify_at <= now() and not st.archived and ev.status = 'active'
+		order by r.notify_at limit 200 for update of r skip locked
+	)
+	update session_reminders r set sent_at = now() from due d
+	where r.user_id = d.user_id and r.session_id = d.session_id
+	returning d.user_id::text, d.name, d.room, d.starts_at`)
+	if err != nil {
+		return 0, err
+	}
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (due, error) {
+		var d due
+		err := r.Scan(&d.userID, &d.station, &d.room, &d.startsAt)
+		return d, err
 	})
 	if err != nil {
 		return 0, err

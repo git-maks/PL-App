@@ -176,13 +176,28 @@ export class HttpApi implements ApiClient {
 	stationQr(stationId: string) {
 		return this.req<Awaited<ReturnType<ApiClient['stationQr']>>>('GET', `/staff/stations/${stationId}/qr`);
 	}
-	async stationPoster(stationId: string) {
-		return (await this.req<{ payload: string }>('GET', `/staff/stations/${stationId}/poster`)).payload;
+	stationPoster(stationId: string) {
+		return this.req<Awaited<ReturnType<ApiClient['stationPoster']>>>('GET', `/staff/stations/${stationId}/poster`);
 	}
 	setScanWindow(stationId: string, open: boolean, minutes = 15) {
 		return this.req<Awaited<ReturnType<ApiClient['setScanWindow']>>>('POST', `/staff/stations/${stationId}/window`, { open, minutes });
 	}
 
+	adminEvents() {
+		return this.req<Awaited<ReturnType<ApiClient['adminEvents']>>>('GET', '/admin/events');
+	}
+	createEdition(input: Parameters<ApiClient['createEdition']>[0]) {
+		return this.req<Awaited<ReturnType<ApiClient['createEdition']>>>('POST', '/admin/events', input);
+	}
+	setEditionStatus(eventId: string, status: Parameters<ApiClient['setEditionStatus']>[1]) {
+		return this.req<Awaited<ReturnType<ApiClient['setEditionStatus']>>>('PATCH', `/admin/events/${eventId}`, { status });
+	}
+	adminStations(eventId: string) {
+		return this.req<Awaited<ReturnType<ApiClient['adminStations']>>>('GET', `/admin/events/${eventId}/stations`);
+	}
+	createStation(eventId: string, input: Parameters<ApiClient['createStation']>[1]) {
+		return this.req<Awaited<ReturnType<ApiClient['createStation']>>>('POST', `/admin/events/${eventId}/stations`, input);
+	}
 	analytics(eventId: string) {
 		return this.req<Awaited<ReturnType<ApiClient['analytics']>>>('GET', `/admin/events/${eventId}/analytics`);
 	}

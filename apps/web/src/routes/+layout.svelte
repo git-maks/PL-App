@@ -12,7 +12,10 @@
 	import { app } from '#lib/state/app.svelte';
 	import { href, routePath } from '#lib/paths';
 	import { registerServiceWorker, offerUpdate } from '#lib/pwa/register';
+	import '#lib/pwa/install.svelte'; // Capture the browser's install prompt on every entry route.
 	import ModalHost from '#lib/components/ModalHost.svelte';
+	import FirstVisitGuide from '#lib/components/FirstVisitGuide.svelte';
+	import { guide } from '#lib/state/guide.svelte';
 
 	let { children } = $props();
 
@@ -26,10 +29,10 @@
 	);
 
 	const items: NavItem[] = $derived([
-		{ href: href('/hero'), label: 'Bohater', icon: 'person', active: path.startsWith('/hero') || path.startsWith('/card') || path.startsWith('/recommendations') || path.startsWith('/settings') || path.startsWith('/notifications'), badge: app.unread || undefined },
-		{ href: href('/quests'), label: 'Zadania', icon: 'flag', active: path.startsWith('/quests') || path.startsWith('/map'), badge: app.pendingRatings || undefined },
+		{ href: href('/hero'), label: 'Bohater', icon: 'person', active: path.startsWith('/hero') || path.startsWith('/card') || path.startsWith('/recommendations') || path.startsWith('/settings') || path.startsWith('/notifications') || path.startsWith('/team') },
+		{ href: href('/quests'), label: 'Zadania', icon: 'flag', active: path.startsWith('/quests'), badge: app.pendingRatings || undefined },
 		{ href: href('/scan'), label: 'Skanuj', icon: 'qr_code_scanner', active: false, primary: true },
-		{ href: href('/team'), label: 'Drużyna', icon: 'groups', active: path.startsWith('/team') },
+		{ href: href('/map'), label: 'Mapa', icon: 'map', active: path === '/map' },
 		{ href: href('/explore'), label: 'Odkrywaj', icon: 'explore', active: path.startsWith('/explore') }
 	]);
 
@@ -61,7 +64,10 @@
 </main>
 
 {#if !chromeless}
-	<NavigationBar {items} />
+	<NavigationBar {items} guideIndex={app.me && guide.step >= 0 ? [1, 3, 2, 0][guide.step] : undefined} />
+	{#if app.me && guide.step >= 0}
+		<FirstVisitGuide {path} />
+	{/if}
 {/if}
 <Snackbar />
 <ModalHost />

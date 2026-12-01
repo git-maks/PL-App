@@ -225,12 +225,23 @@ func (s *Service) SetRole(ctx context.Context, actorID, email, role string) erro
 	default:
 		return ErrBadRequest
 	}
-	tag, err := s.DB.Exec(ctx, `update users set role = $2 where email = $1 and email_verified_at is not null`, strings.ToLower(strings.TrimSpace(email)), role)
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		var id string
+		err := tx.QueryRow(ctx, `update users set role = $2 where email = $1 and email_verified_at is not null returning id::text`,
+			strings.ToLower(strings.TrimSpace(email)), role).Scan(&id)
+		if isNoRows(err) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if role == "participant" {
+			_, err = tx.Exec(ctx, `delete from station_staff where user_id = $1`, id)
+		}
+		return err
+	})
 	if err != nil {
 		return wrap("set role", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
 	}
 	s.audit(ctx, actorID, "set_role", email, map[string]any{"role": role})
 	return nil

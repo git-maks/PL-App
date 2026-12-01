@@ -63,14 +63,17 @@ health check na `/api/v1/readyz`. Przy wielu instancjach realtime działa przez 
 
 ## 4. Wydarzenie
 
-1. Utwórz wydarzenie: `uniquest seed -date RRRR-MM-DD -activate` (z `content/demo-event.json` – edytuj stacje, sesje i wagi
-   razem z wydziałami; ponowny seed zachowuje identyfikatory i sekrety stacji, więc wydrukowane plakaty pozostają ważne).
-2. Nadaj role: konto organizatora loguje się e-mailem, admin w `/admin` → *Uprawnienia* (rola *Obsługa stacji*), a w edycji
-   stacji przypisuje e-maile obsługi (`staffEmails` w API).
-3. Na każdej stacji: tablet/rzutnik z `/staff` → *Wyświetl kod QR* (rotacja co 30 s, blokada wygaszania ekranu, kod ręczny).
-   Okno skanowania otwiera się automatycznie 10 min przed końcem sesji i trwa do 15 min po niej; obsługa może je otworzyć lub
-   zamknąć ręcznie.
-4. Po wydarzeniu: `/admin` → analityka i eksport CSV (zagregowany, anonimowy).
+1. Zaloguj się jako administrator i otwórz **Administracja → Zarządzaj edycjami i stacjami**. Zapisz szkic edycji
+   z godzinami w strefie Europe/Warsaw. Na potrzeby lokalnych testów nadal możesz przygotować demo poleceniem `uniquest seed`.
+2. Dodaj stacje, wybierz ich miejsca na mapie i wpisz terminy. Przypisz do każdej stacji adresy zweryfikowanych kont
+   moderatorów. Logowanie kodem z prawdziwej poczty wymaga działającego SMTP.
+3. Na stacjach bez ekranu wybierz **Plakat QR**. Pobierz sam kod jako SVG albo wydrukuj plakat i zapisz PDF z okna wydruku.
+   Ustaw docelowy `UQ_BASE_URL` przed przygotowaniem plakatów. Kod jest przypisany do stacji w danej edycji i działa w jej oknie
+   skanowania. Edycja opisu lub terminu zachowuje kod.
+4. Uruchom edycję, gdy program ma być widoczny dla uczestników. Na stacjach z ekranem obsługa wybiera **Wyświetl kod QR**
+   w panelu stacji. Kod zmienia się co 30 sekund. Okno skanowania można otworzyć lub zamknąć ręcznie.
+5. Po wydarzeniu zakończ edycję. Kolejna edycja otrzymuje własne stacje i kody. Wycofanie stacji z programu zachowuje wizyty
+   w historii, a rozpoczęcie kolejnej edycji zamyka poprzednią.
 
 ## 5. Checklista przed wydarzeniem
 - [ ] Test obciążeniowy na środowisku docelowym: `k6 run tools/load/k6-event-peak.js` (z `UQ_RATE_LIMITS=false` tylko na czas testu).

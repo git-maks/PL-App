@@ -43,13 +43,13 @@ func (s *Service) eventByID(ctx context.Context, id string) (Event, error) {
 	return e, wrap("event", err)
 }
 
-const stationColumns = `s.id::text, s.event_id::text, s.slug, s.name, s.description, s.kind, s.faculty, s.poi, s.base_points, s.weights, s.team_min_members, s.qr_secret, s.manual_state, s.manual_until`
+const stationColumns = `s.id::text, s.event_id::text, s.slug, s.name, s.description, s.kind, s.faculty, s.poi, s.base_points, s.weights, s.team_min_members, s.qr_secret, s.manual_state, s.manual_until, s.archived`
 
 func scanStation(row pgx.Row) (Station, error) {
 	var st Station
 	var weights []byte
 	var teamMin *int
-	err := row.Scan(&st.ID, &st.eventID, &st.Slug, &st.Name, &st.Description, &st.Kind, &st.Faculty, &st.Poi, &st.BasePoints, &weights, &teamMin, &st.secret, &st.manualState, &st.manualUntil)
+	err := row.Scan(&st.ID, &st.eventID, &st.Slug, &st.Name, &st.Description, &st.Kind, &st.Faculty, &st.Poi, &st.BasePoints, &weights, &teamMin, &st.secret, &st.manualState, &st.manualUntil, &st.archived)
 	if err != nil {
 		return st, err
 	}
@@ -62,7 +62,11 @@ func scanStation(row pgx.Row) (Station, error) {
 
 // Stations returns an event's stations with their sessions (agenda), ordered by first session.
 func (s *Service) Stations(ctx context.Context, eventID string) ([]Station, error) {
-	rows, err := s.DB.Query(ctx, `select `+stationColumns+` from stations s where s.event_id = $1 order by s.name`, eventID)
+	return s.stations(ctx, eventID, false)
+}
+
+func (s *Service) stations(ctx context.Context, eventID string, includeArchived bool) ([]Station, error) {
+	rows, err := s.DB.Query(ctx, `select `+stationColumns+` from stations s where s.event_id = $1 and ($2 or not s.archived) order by s.name, s.id`, eventID, includeArchived)
 	if err != nil {
 		return nil, wrap("stations", err)
 	}
@@ -75,7 +79,7 @@ func (s *Service) Stations(ctx context.Context, eventID string) ([]Station, erro
 		byID[list[i].ID] = i
 	}
 	srows, err := s.DB.Query(ctx, `select ss.id::text, ss.station_id::text, ss.room, ss.starts_at, ss.ends_at, ss.scan_opens_at, ss.scan_closes_at
-		from station_sessions ss join stations s on s.id = ss.station_id where s.event_id = $1 order by ss.starts_at`, eventID)
+		from station_sessions ss join stations s on s.id = ss.station_id where s.event_id = $1 and ($2 or not s.archived) order by ss.starts_at, ss.id`, eventID, includeArchived)
 	if err != nil {
 		return nil, wrap("sessions", err)
 	}
@@ -118,6 +122,9 @@ func (s *Service) station(ctx context.Context, id string) (Station, error) {
 // scanOpen decides whether the station accepts scans at time t: a manual close wins, then a manual
 // open window, then the session schedule (spec §7.4).
 func (s *Service) scanOpen(st Station, t time.Time) (bool, *time.Time) {
+	if st.archived {
+		return false, nil
+	}
 	if s.Cfg.OpenAllStations {
 		return true, nil
 	}
@@ -180,6 +187,9 @@ func (s *Service) SeedEvent(ctx context.Context, ev catalog.DemoEvent, opt SeedO
 	var eventID string
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		if opt.Activate {
+			if _, err := tx.Exec(ctx, `lock table events in share row exclusive mode`); err != nil {
+				return err
+			}
 			if _, err := tx.Exec(ctx, `update events set status = 'finished' where status = 'active' and slug <> $1`, ev.Slug); err != nil {
 				return err
 			}

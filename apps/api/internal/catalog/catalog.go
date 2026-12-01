@@ -75,10 +75,12 @@ type DemoEvent struct {
 }
 
 type Catalog struct {
-	Archetypes Archetypes
-	Programs   []Program
-	Clubs      []Club
-	DemoEvent  DemoEvent
+	Archetypes   Archetypes
+	Programs     []Program
+	Clubs        []Club
+	DemoEvent    DemoEvent
+	PoiIDs       map[string]bool
+	FacultyCodes map[string]bool
 }
 
 func read(name string, v any) error {
@@ -94,16 +96,28 @@ func read(name string, v any) error {
 
 // Load parses the embedded content files.
 func Load() (*Catalog, error) {
-	c := &Catalog{}
+	c := &Catalog{PoiIDs: map[string]bool{}, FacultyCodes: map[string]bool{}}
+	var campus struct {
+		Pois []struct{ ID string }
+	}
+	var faculties []struct{ Code string }
 	for name, v := range map[string]any{
 		"archetypes.json": &c.Archetypes,
 		"programs.json":   &c.Programs,
 		"clubs.json":      &c.Clubs,
 		"demo-event.json": &c.DemoEvent,
+		"campus.json":     &campus,
+		"faculties.json":  &faculties,
 	} {
 		if err := read(name, v); err != nil {
 			return nil, err
 		}
+	}
+	for _, poi := range campus.Pois {
+		c.PoiIDs[poi.ID] = true
+	}
+	for _, faculty := range faculties {
+		c.FacultyCodes[faculty.Code] = true
 	}
 	return c, nil
 }

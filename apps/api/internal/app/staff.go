@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"io"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -71,6 +70,9 @@ func (s *Service) StationQR(ctx context.Context, user Me, stationID string) (Sta
 	if err != nil {
 		return StationQR{}, err
 	}
+	if st.archived {
+		return StationQR{}, ErrNotFound
+	}
 	now := s.Now()
 	w := qr.Window(now, qr.PeriodSeconds)
 	open, _ := s.scanOpen(st, now)
@@ -87,15 +89,28 @@ func (s *Service) StationQR(ctx context.Context, user Me, stationID string) (Sta
 }
 
 // StaticPoster returns the printable static payload (fallback for stations without a screen).
-func (s *Service) StaticPoster(ctx context.Context, user Me, stationID string) (string, error) {
+func (s *Service) StaticPoster(ctx context.Context, user Me, stationID string) (StationPoster, error) {
+	if !validID(stationID) {
+		return StationPoster{}, ErrNotFound
+	}
 	if !s.canManage(ctx, user, stationID) {
-		return "", ErrForbidden
+		return StationPoster{}, ErrForbidden
 	}
 	st, err := s.station(ctx, stationID)
 	if err != nil {
-		return "", err
+		return StationPoster{}, err
 	}
-	return qr.StaticURL(s.Cfg.BaseURL, st.ID, qr.StaticMAC(st.secret, st.ID)), nil
+	if st.archived {
+		return StationPoster{}, ErrNotFound
+	}
+	ev, err := s.eventByID(ctx, st.eventID)
+	if err != nil {
+		return StationPoster{}, err
+	}
+	return StationPoster{
+		Payload: qr.StaticURL(s.Cfg.BaseURL, st.ID, qr.StaticMAC(st.secret, st.ID)),
+		Station: st, EventName: ev.Name, Timezone: ev.Timezone,
+	}, nil
 }
 
 func (s *Service) SetScanWindow(ctx context.Context, user Me, stationID string, open bool, minutes int) (StaffStation, error) {
@@ -105,14 +120,20 @@ func (s *Service) SetScanWindow(ctx context.Context, user Me, stationID string, 
 	if minutes <= 0 || minutes > 120 {
 		minutes = 15
 	}
-	var err error
+	var state = "closed"
+	var until *time.Time
 	if open {
-		_, err = s.DB.Exec(ctx, `update stations set manual_state = 'open', manual_until = $2 where id = $1`, stationID, s.Now().Add(time.Duration(minutes)*time.Minute))
-	} else {
-		_, err = s.DB.Exec(ctx, `update stations set manual_state = 'closed', manual_until = null where id = $1`, stationID)
+		state = "open"
+		end := s.Now().Add(time.Duration(minutes) * time.Minute)
+		until = &end
 	}
+	tag, err := s.DB.Exec(ctx, `update stations set manual_state = $2, manual_until = $3 where id = $1 and not archived`,
+		stationID, state, until)
 	if err != nil {
 		return StaffStation{}, wrap("scan window", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return StaffStation{}, ErrNotFound
 	}
 	s.audit(ctx, user.ID, "scan_window", stationID, map[string]any{"open": open, "minutes": minutes})
 	st, err := s.station(ctx, stationID)
@@ -123,72 +144,6 @@ func (s *Service) SetScanWindow(ctx context.Context, user Me, stationID string, 
 }
 
 // ---------- admin ----------
-
-func (s *Service) PatchStation(ctx context.Context, user Me, stationID string, p StationPatch) (Station, error) {
-	if user.Role != "admin" {
-		return Station{}, ErrForbidden
-	}
-	err := s.tx(ctx, func(tx pgx.Tx) error {
-		if p.BasePoints != nil {
-			if *p.BasePoints < 1 || *p.BasePoints > 1000 {
-				return ErrBadRequest
-			}
-			if _, err := tx.Exec(ctx, `update stations set base_points = $2 where id = $1`, stationID, *p.BasePoints); err != nil {
-				return err
-			}
-		}
-		if p.Weights != nil {
-			sum := 0.0
-			for k, v := range p.Weights {
-				if !game.IsCode(k) || v < 0 {
-					return ErrBadRequest
-				}
-				sum += v
-			}
-			if sum <= 0 {
-				return ErrBadRequest
-			}
-			norm := game.Vector{}
-			for k, v := range p.Weights {
-				if v > 0 {
-					norm[k] = v / sum
-				}
-			}
-			b, _ := json.Marshal(norm)
-			if _, err := tx.Exec(ctx, `update stations set weights = $2 where id = $1`, stationID, b); err != nil {
-				return err
-			}
-		}
-		if p.TeamMinMembers != nil {
-			var v *int
-			if *p.TeamMinMembers > 0 {
-				v = p.TeamMinMembers
-			}
-			if _, err := tx.Exec(ctx, `update stations set team_min_members = $2 where id = $1`, stationID, v); err != nil {
-				return err
-			}
-		}
-		if p.StaffEmails != nil {
-			if _, err := tx.Exec(ctx, `delete from station_staff where station_id = $1`, stationID); err != nil {
-				return err
-			}
-			for _, e := range p.StaffEmails {
-				if _, err := tx.Exec(ctx, `insert into station_staff (station_id, user_id) select $1, id from users where email = $2 and email_verified_at is not null on conflict do nothing`, stationID, strings.ToLower(strings.TrimSpace(e))); err != nil {
-					return err
-				}
-				if _, err := tx.Exec(ctx, `update users set role = 'staff' where email = $1 and role = 'participant'`, strings.ToLower(strings.TrimSpace(e))); err != nil {
-					return err
-				}
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		return Station{}, wrap("patch station", err)
-	}
-	s.audit(ctx, user.ID, "patch_station", stationID, map[string]any{"patch": p})
-	return s.station(ctx, stationID)
-}
 
 // Analytics returns aggregated, anonymous statistics for the organisers.
 func (s *Service) Analytics(ctx context.Context, user Me, eventID string) (Analytics, error) {

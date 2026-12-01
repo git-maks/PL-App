@@ -25,7 +25,7 @@
 		{/each}
 	</div>
 
-	<h2 class="section-title">Historia</h2>
+	<h2 class="section-title" id="historia">Historia</h2>
 	<ol class="timeline">
 		{#each university.history as h (h.year)}
 			<li>
@@ -71,6 +71,9 @@
 </div>
 
 <style>
+	#historia {
+		scroll-margin-top: calc(var(--uq-safe-top) + var(--uq-top-bar-height) + 12px);
+	}
 	.facts {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

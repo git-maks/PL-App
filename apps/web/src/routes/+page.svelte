@@ -5,6 +5,7 @@
 	import { isDemo } from '#lib/api';
 	import Button from '#lib/components/Button.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import InstallCard from '#lib/components/InstallCard.svelte';
 	import StatIcon from '#lib/components/StatIcon.svelte';
 
 	$effect(() => {
@@ -20,6 +21,9 @@
 		<p class="label-large kicker">Politechnika Lubelska</p>
 		<h1 class="display-small pixel">UniQuest</h1>
 		<p class="body-large lead">Odwiedzaj wydziały i laboratoria, skanuj kody na koniec zajęć i zbuduj swoją kartę postaci. Na końcu podpowiemy, który kierunek pasuje do Ciebie.</p>
+		{#if app.event}
+			<p class="body-medium">Kartę postaci odblokujesz po ocenieniu co najmniej <strong>{app.event.config.minScansForCard} aktywności</strong>.</p>
+		{/if}
 	</div>
 
 	<ul class="features">
@@ -31,7 +35,10 @@
 	<div class="cta">
 		<Button full icon="play_arrow" href={href('/onboarding')}>Zaczynamy</Button>
 		<Button full variant="text" href={href('/explore')}>Tylko się rozglądam – poznaj uczelnię</Button>
+		<Button full variant="text" icon="info" href={href('/zasady')}>Zasady gry</Button>
 	</div>
+
+	<InstallCard headingLevel={2} />
 
 	{#if isDemo}
 		<p class="demo body-small muted">Wersja demonstracyjna: dane zapisują się tylko na tym urządzeniu. Kody QR do testów znajdziesz w <a href={href('/demo/stations')}>arkuszu stacji testowych</a>.</p>
@@ -41,6 +48,10 @@
 
 <style>
 	.landing {
+		--md-sys-color-primary: #bb181c;
+		--md-sys-color-on-primary: #fff;
+		--md-sys-color-primary-container: #ffdad7;
+		--md-sys-color-on-primary-container: #410006;
 		min-height: 100dvh;
 		max-width: 520px;
 		margin: 0 auto;
@@ -48,6 +59,20 @@
 		display: flex;
 		flex-direction: column;
 		gap: 28px;
+	}
+	:global(:root[data-theme='dark']) .landing {
+		--md-sys-color-primary: #ffb3ad;
+		--md-sys-color-on-primary: #5f0b0e;
+		--md-sys-color-primary-container: #591018;
+		--md-sys-color-on-primary-container: #ffdad7;
+	}
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme='light'])) .landing {
+			--md-sys-color-primary: #ffb3ad;
+			--md-sys-color-on-primary: #5f0b0e;
+			--md-sys-color-primary-container: #591018;
+			--md-sys-color-on-primary-container: #ffdad7;
+		}
 	}
 	.hero {
 		display: flex;

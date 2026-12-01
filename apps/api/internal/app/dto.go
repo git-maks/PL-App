@@ -78,6 +78,7 @@ type Station struct {
 	secret      []byte
 	manualState *string
 	manualUntil *time.Time
+	archived    bool
 }
 
 type TeamProgress struct {
@@ -204,11 +205,20 @@ type StationQR struct {
 	ScansCount    int       `json:"scansCount"`
 }
 
+type StationPoster struct {
+	Payload   string  `json:"payload"`
+	Station   Station `json:"station"`
+	EventName string  `json:"eventName"`
+	Timezone  string  `json:"timezone"`
+}
+
 type StationPatch struct {
-	BasePoints     *int        `json:"basePoints"`
-	Weights        game.Vector `json:"weights"`
-	TeamMinMembers *int        `json:"teamMinMembers"`
-	StaffEmails    []string    `json:"staffEmails"`
+	Details        *StationDetails `json:"details"`
+	Archived       *bool           `json:"archived"`
+	BasePoints     *int            `json:"basePoints"`
+	Weights        game.Vector     `json:"weights"`
+	TeamMinMembers *int            `json:"teamMinMembers"`
+	StaffEmails    []string        `json:"staffEmails"`
 }
 
 type AnalyticsStation struct {

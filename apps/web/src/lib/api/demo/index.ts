@@ -597,13 +597,25 @@ export class DemoApi implements ApiClient {
 		return `${this.origin}/q/s.${st.id.replaceAll('-', '')}.${await macFor(secret, staticMessage(st.id))}`;
 	}
 	async stationPoster(stationId: string) {
-		return this.staticPayload(stationId);
+		const { stationById, event } = await demoWorld();
+		const station = stationById.get(stationId);
+		if (!station) throw new ApiError(404, 'not_found', 'Brak stacji');
+		return { payload: await this.staticPayload(stationId), station, eventName: event.name, timezone: event.timezone };
 	}
 	async setScanWindow(stationId: string, open: boolean) {
 		const s = await this.load();
 		s.closedStations = open ? s.closedStations.filter((x) => x !== stationId) : [...new Set([...s.closedStations, stationId])];
 		await this.save();
 		return this.staffDto((await demoWorld()).stationById.get(stationId)!);
+	}
+	// Edition management uses the shared database in the server deployment.
+	async adminEvents() { return this.editionManagementUnavailable(); }
+	async createEdition() { return this.editionManagementUnavailable(); }
+	async setEditionStatus() { return this.editionManagementUnavailable(); }
+	async adminStations() { return this.editionManagementUnavailable(); }
+	async createStation() { return this.editionManagementUnavailable(); }
+	private editionManagementUnavailable(): never {
+		throw new ApiError(403, 'forbidden', 'Zarządzanie edycjami wymaga wersji serwerowej.');
 	}
 	async analytics() {
 		const w = await demoWorld();
