@@ -78,7 +78,8 @@ test('manual code from the station display is accepted', async ({ page }) => {
 	await onboard(page);
 	await page.goto('/settings');
 	await page.getByRole('switch', { name: /Tryb organizatora/ }).check();
-	await page.goto('/staff');
+	// This link appears once the demo has saved the role and updated the profile.
+	await page.getByRole('link', { name: /Panel stacji/ }).click();
 	await page.getByRole('link', { name: 'Wyświetl kod QR' }).first().click();
 	const code = (await page.locator('.code').first().textContent())!.trim();
 	expect(code).toMatch(/^[A-Z2-9]{6}$/);
