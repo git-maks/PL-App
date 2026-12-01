@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { onboard, visitAndRate } from './demo';
+import { onboard, scanManualCode, visitAndRate } from './demo';
 
 test('landing → onboarding → hero with zeroed stats', async ({ page }) => {
 	await page.goto('/');
@@ -82,12 +82,7 @@ test('manual code from the station display is accepted', async ({ page }) => {
 	await page.getByRole('link', { name: 'Wyświetl kod QR' }).first().click();
 	const code = (await page.locator('.code').first().textContent())!.trim();
 	expect(code).toMatch(/^[A-Z2-9]{6}$/);
-	await page.goto('/scan');
-	// The manual option is also offered directly if the browser has no usable camera.
-	await page.getByRole('button', { name: 'Wpisz kod ręcznie', exact: true }).click();
-	await page.getByRole('textbox', { name: 'Kod stacji' }).fill(code);
-	await page.getByRole('button', { name: 'Zatwierdź', exact: true }).click();
-	await page.waitForURL(/\/scan\/rate\?id=/);
+	await scanManualCode(page, code);
 });
 
 test('team: create, invite QR, simulated friends join live', async ({ page }) => {

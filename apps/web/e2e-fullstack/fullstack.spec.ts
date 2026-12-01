@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { onboard } from '../e2e/demo';
+import { onboard, scanManualCode } from '../e2e/demo';
 
 // Requires: `uniquest seed -admin admin@pollub.test` and the server running with
 // UQ_DEV_LOGIN_CODES=true (login codes are shown in the UI instead of e-mailed).
@@ -28,12 +28,7 @@ test('staff display → manual code → rating → XP, against the Go backend', 
 
 	const page = await (await browser.newContext()).newPage();
 	await onboard(page, 'Gracz z kodu');
-	await page.goto('/scan');
-	// The manual option is also offered directly if the browser has no usable camera.
-	await page.getByRole('button', { name: 'Wpisz kod ręcznie', exact: true }).click();
-	await page.getByRole('textbox', { name: 'Kod stacji' }).fill(code);
-	await page.getByRole('button', { name: 'Zatwierdź', exact: true }).click();
-	await page.waitForURL(/\/scan\/rate\?id=/);
+	await scanManualCode(page, code);
 	await page.getByRole('button', { name: 'Zatwierdź ocenę' }).click();
 	await expect(page.getByText(/^\+\d+ XP$/)).toBeVisible();
 	await page.getByRole('link', { name: 'Panel bohatera' }).click();

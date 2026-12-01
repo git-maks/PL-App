@@ -13,7 +13,7 @@ ARG APP_VERSION=dev
 ENV PUBLIC_API_MODE=http APP_VERSION=${APP_VERSION}
 RUN npm run build
 
-FROM golang:1.26-alpine AS api
+FROM golang:1.26.11-alpine AS api
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
