@@ -49,8 +49,8 @@
 		flex: none;
 	}
 	.filled {
-		background: var(--md-sys-color-primary);
-		color: var(--md-sys-color-on-primary);
+		background: var(--uq-brand);
+		color: var(--uq-on-brand);
 	}
 	.tonal {
 		background: var(--md-sys-color-secondary-container);

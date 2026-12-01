@@ -48,10 +48,6 @@
 
 <style>
 	.landing {
-		--md-sys-color-primary: #bb181c;
-		--md-sys-color-on-primary: #fff;
-		--md-sys-color-primary-container: #ffdad7;
-		--md-sys-color-on-primary-container: #410006;
 		min-height: 100dvh;
 		max-width: 520px;
 		margin: 0 auto;
@@ -59,20 +55,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 28px;
-	}
-	:global(:root[data-theme='dark']) .landing {
-		--md-sys-color-primary: #ffb3ad;
-		--md-sys-color-on-primary: #5f0b0e;
-		--md-sys-color-primary-container: #591018;
-		--md-sys-color-on-primary-container: #ffdad7;
-	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .landing {
-			--md-sys-color-primary: #ffb3ad;
-			--md-sys-color-on-primary: #5f0b0e;
-			--md-sys-color-primary-container: #591018;
-			--md-sys-color-on-primary-container: #ffdad7;
-		}
 	}
 	.hero {
 		display: flex;

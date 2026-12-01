@@ -4,30 +4,31 @@
 	import { href } from '#lib/paths';
 	import { poiById } from '#lib/content/campus';
 	import { faculties, facultyByCode } from '#lib/content';
+	import { facultyColors } from '#lib/content/faculty-colors';
 	import { normalize } from '#lib/content/search';
 	import { time } from '#lib/time';
 	import { enablePush } from '#lib/pwa/push';
 	import { toast } from '#lib/state/toast.svelte';
-	import TopAppBar from '#lib/components/TopAppBar.svelte';
 	import TextField from '#lib/components/TextField.svelte';
 	import Card from '#lib/components/Card.svelte';
+	import Dialog from '#lib/components/Dialog.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import FacultyBadge from '#lib/components/FacultyBadge.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import IconButton from '#lib/components/IconButton.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import type { Session, Station } from '#lib/api';
 
 	const KIND: Record<Station['kind'], string> = { workshop: 'Warsztat', presentation: 'Prezentacja', show: 'Pokaz', place: 'Miejsce' };
-	// The faculty marks supply the hues. The two orange marks are separated towards copper and red.
-	const facultyColors: Partial<Record<string, string>> = {
-		WM: '#cb6a24',
-		WEiI: '#c69a00',
-		WBiA: '#7c8390',
-		WIŚiE: '#21883c',
-		WZ: '#306aa8',
-		WMiIT: '#cb464e'
-	};
+	const filterOptions = [
+		{ code: null, name: 'Wszystkie wydziały', icon: 'filter_list' },
+		...faculties.map(({ code, name }) => ({ code, name })),
+		{ code: 'other', name: 'Kampus', icon: 'map' }
+	] as const;
 
 	let filter = $state<string | null>(null);
+	let filterOpen = $state(false);
+	const selectedFaculty = $derived(filter ? facultyByCode[filter] : undefined);
 	let query = $state('');
 	let now = $state(Date.now());
 	const tick = setInterval(() => (now = Date.now()), 30_000);
@@ -70,6 +71,11 @@
 	);
 	const total = $derived(app.stations.length);
 
+	function chooseFaculty(code: string | null) {
+		filter = code;
+		filterOpen = false;
+	}
+
 	async function remind(sessionId: string) {
 		try {
 			const on = await app.toggleReminder(sessionId);
@@ -86,9 +92,8 @@
 
 <svelte:head><title>Zadania · UniQuest</title></svelte:head>
 
-<TopAppBar title="Zadania" compact />
-
-<div class="page">
+<div class="page tab-page">
+	<h1 class="visually-hidden">Zadania</h1>
 	{#if !app.ready}
 		<Skeleton lines={5} />
 	{:else if !app.event}
@@ -106,19 +111,20 @@
 			</div>
 		</Card>
 
-		<div role="search" aria-label="Warsztaty">
-			<TextField type="search" label="Szukaj warsztatu" bind:value={query} />
+		<div class="filters">
+			<div role="search" aria-label="Warsztaty">
+				<TextField type="search" label="Szukaj warsztatu" bind:value={query} />
+			</div>
+			<button class="filter interactive" type="button" aria-haspopup="dialog" aria-expanded={filterOpen} onclick={() => (filterOpen = true)}>
+				{#if selectedFaculty}
+					<FacultyBadge code={selectedFaculty.code} small />
+				{:else}
+					<Icon name="filter_list" size={20} />
+				{/if}
+				<span class="grow">{selectedFaculty?.name ?? (filter === 'other' ? 'Kampus' : 'Wybierz wydział')}</span>
+				<span class="chevron"><Icon name="chevron_right" size={20} /></span>
+			</button>
 		</div>
-		<label class="filter">
-			<span class="label-large">Wydział</span>
-			<select bind:value={filter}>
-				<option value={null}>Wszystkie</option>
-				{#each faculties as faculty (faculty.code)}
-					<option value={faculty.code}>{faculty.name}</option>
-				{/each}
-				<option value="other">Kampus</option>
-			</select>
-		</label>
 		<div role="status" class:visually-hidden={items.length > 0}>
 			{#if items.length === 0}
 				<p class="body-medium muted">Brak zajęć pasujących do wyszukiwania i filtrów.</p>
@@ -132,7 +138,7 @@
 					{@const done = visited.has(station.id)}
 					{@const reminded = app.reminders.includes(session.id)}
 					{@const faculty = station.faculty ? facultyByCode[station.faculty] : undefined}
-					<article class="quest" class:done style:--faculty-accent={faculty && facultyColors[faculty.code]}>
+					<article class="quest" class:done style:--faculty-accent={faculty && facultyColors[faculty.code]?.fill}>
 						<div class="body">
 							<div class="meta label-small">
 								<span class="time muted">
@@ -171,22 +177,71 @@
 	{/if}
 </div>
 
+<Dialog bind:open={filterOpen} title="Wybierz wydział" sheet>
+	<div class="filter-options">
+		{#each filterOptions as option (option.code)}
+			<button class="filter-option interactive" type="button" aria-pressed={option.code === filter} onclick={() => chooseFaculty(option.code)}>
+				{#if 'icon' in option}
+					<span class="filter-icon"><Icon name={option.icon} size={20} /></span>
+				{:else}
+					<FacultyBadge code={option.code} small />
+				{/if}
+				<span class="grow">{option.name}</span>
+				{#if option.code === filter}<Icon name="check_circle" size={20} />{/if}
+			</button>
+		{/each}
+	</div>
+	{#snippet actions()}
+		<Button variant="text" onclick={() => (filterOpen = false)}>Zamknij</Button>
+	{/snippet}
+</Dialog>
+
 <style>
 	.grow {
 		flex: 1;
+		min-width: 0;
 	}
-	.filter {
+	.filters,
+	.filter-options {
 		display: grid;
+		gap: 8px;
+	}
+	.filter-options {
 		gap: 4px;
 	}
-	.filter select {
-		width: 100%;
+	.filter,
+	.filter-option {
+		display: flex;
+		align-items: center;
+		gap: 10px;
 		min-height: 48px;
-		padding: 0 12px;
+		padding: 6px 12px;
+		border-radius: var(--md-sys-shape-corner-medium);
+		text-align: left;
+		overflow-wrap: anywhere;
+		font: var(--md-sys-typescale-label-large);
+	}
+	.filter {
 		border: 1px solid var(--md-sys-color-outline);
-		border-radius: var(--md-sys-shape-corner-extra-small);
-		background: var(--md-sys-color-surface);
-		font: var(--md-sys-typescale-body-medium);
+		background: var(--md-sys-color-surface-container-low);
+	}
+	.chevron {
+		transform: rotate(90deg);
+	}
+	.filter-option {
+		border: 1px solid transparent;
+		background: transparent;
+		color: var(--md-sys-color-on-surface);
+	}
+	.filter-option[aria-pressed='true'] {
+		background: var(--md-sys-color-primary-container);
+		color: var(--md-sys-color-on-primary-container);
+	}
+	.filter-icon {
+		display: grid;
+		place-items: center;
+		width: 52px;
+		flex: none;
 	}
 	.quest {
 		display: flex;

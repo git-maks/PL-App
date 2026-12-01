@@ -7,7 +7,7 @@
 	import { statByCode, titleFor } from '#lib/content/archetypes';
 	import { programBySlug } from '#lib/content';
 	import { describePath } from '#lib/game/describe';
-	import { renderCard, canvasToBlob, shareOrDownload } from '#lib/card/render';
+	import { cardBackground, renderCard, canvasToBlob, shareOrDownload } from '#lib/card/render';
 	import { date } from '#lib/time';
 	import { toast } from '#lib/state/toast.svelte';
 	import AuthGate from '#lib/components/AuthGate.svelte';
@@ -105,7 +105,7 @@
 				<Button icon="flag" href={href('/quests')}>Zobacz zadania</Button>
 			</div>
 		{:else if !revealed}
-			<button class="reveal interactive" type="button" onclick={() => (revealed = true)}>
+			<button class="reveal interactive" type="button" style:--card-start={cardBackground.start} style:--card-end={cardBackground.end} onclick={() => (revealed = true)}>
 				<span class="pixel back-title">?</span>
 				<span class="title-medium">Odkryj swoją kartę</span>
 				<span class="body-small">Stuknij, aby odsłonić</span>
@@ -183,7 +183,7 @@
 		margin-top: 16px;
 		border: 6px solid var(--md-sys-color-tertiary);
 		border-radius: 28px;
-		background: linear-gradient(135deg, #0f2f5c, #1f5aa6);
+		background: linear-gradient(135deg, var(--card-start), var(--card-end));
 		color: #fff;
 		display: flex;
 		flex-direction: column;

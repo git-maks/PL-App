@@ -9,6 +9,7 @@
 	import Button from '#lib/components/Button.svelte';
 	import Sources from '#lib/components/Sources.svelte';
 	import StatIcon from '#lib/components/StatIcon.svelte';
+	import FacultyBadge from '#lib/components/FacultyBadge.svelte';
 
 	let { data } = $props();
 	const f = $derived(data.faculty);
@@ -20,9 +21,12 @@
 	<meta name="description" content={f.description} />
 </svelte:head>
 
-<TopAppBar title={f.code} back={href('/explore/wydzialy')} heading={false} />
+<TopAppBar title="Wydziały" back={href('/explore/wydzialy')} heading={false} />
 <div class="page">
-	<h1 class="headline-small">{f.name}</h1>
+	<div class="row wrap">
+		<FacultyBadge code={f.code} />
+		<h1 class="headline-small">{f.name}</h1>
+	</div>
 	<p class="body-large">{f.description}</p>
 	<div class="row wrap">
 		{#each top as c (c)}

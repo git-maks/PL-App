@@ -117,7 +117,7 @@
 		position: absolute;
 		inset: 0;
 		border-radius: inherit;
-		background: var(--md-sys-color-secondary-container);
+		background: var(--md-sys-color-primary-container);
 		transform: scaleX(0.4);
 		opacity: 0;
 		transition:
@@ -132,7 +132,7 @@
 		color: var(--md-sys-color-on-surface);
 	}
 	.active .indicator {
-		color: var(--md-sys-color-on-secondary-container);
+		color: var(--md-sys-color-on-primary-container);
 	}
 	.active .indicator::before {
 		transform: scaleX(1);
@@ -143,8 +143,8 @@
 		height: 40px;
 		border-radius: 14px;
 		margin-top: -8px;
-		background: var(--md-sys-color-primary);
-		color: var(--md-sys-color-on-primary);
+		background: var(--uq-brand);
+		color: var(--uq-on-brand);
 		box-shadow: var(--md-sys-elevation-2);
 	}
 	.primary .indicator::before {
