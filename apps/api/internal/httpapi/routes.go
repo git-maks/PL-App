@@ -104,6 +104,11 @@ func (s *Server) routes(mux *http.ServeMux) {
 	handle("GET /staff/stations/{stationId}/qr", s.withMe(s.stationQR))
 	handle("GET /staff/stations/{stationId}/poster", s.withMe(s.stationPoster))
 	handle("POST /staff/stations/{stationId}/window", s.withMe(s.scanWindow))
+	handle("GET /admin/events", s.withMe(s.adminEvents))
+	handle("POST /admin/events", s.withMe(s.createEdition))
+	handle("PATCH /admin/events/{eventId}", s.withMe(s.setEditionStatus))
+	handle("GET /admin/events/{eventId}/stations", s.withMe(s.adminStations))
+	handle("POST /admin/events/{eventId}/stations", s.withMe(s.createStation))
 	handle("GET /admin/events/{eventId}/analytics", s.withMe(s.analytics))
 	handle("GET /admin/events/{eventId}/analytics.csv", s.withMe(s.analyticsCSV))
 	handle("PATCH /admin/stations/{stationId}", s.withMe(s.patchStation))
@@ -634,12 +639,12 @@ func (s *Server) stationQR(w http.ResponseWriter, r *http.Request, me app.Me) {
 }
 
 func (s *Server) stationPoster(w http.ResponseWriter, r *http.Request, me app.Me) {
-	payload, err := s.svc.StaticPoster(r.Context(), me, r.PathValue("stationId"))
+	poster, err := s.svc.StaticPoster(r.Context(), me, r.PathValue("stationId"))
 	if err != nil {
 		s.problem(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"payload": payload})
+	writeJSON(w, http.StatusOK, poster)
 }
 
 func (s *Server) scanWindow(w http.ResponseWriter, r *http.Request, me app.Me) {
@@ -657,6 +662,68 @@ func (s *Server) scanWindow(w http.ResponseWriter, r *http.Request, me app.Me) {
 		return
 	}
 	writeJSON(w, http.StatusOK, st)
+}
+
+func (s *Server) adminEvents(w http.ResponseWriter, r *http.Request, me app.Me) {
+	events, err := s.svc.AdminEvents(r.Context(), me)
+	if err != nil {
+		s.problem(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, events)
+}
+
+func (s *Server) createEdition(w http.ResponseWriter, r *http.Request, me app.Me) {
+	var input app.EditionInput
+	if err := decode(r, &input); err != nil {
+		s.problem(w, r, err)
+		return
+	}
+	ev, err := s.svc.CreateEdition(r.Context(), me, input)
+	if err != nil {
+		s.problem(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, ev)
+}
+
+func (s *Server) setEditionStatus(w http.ResponseWriter, r *http.Request, me app.Me) {
+	var input struct {
+		Status string `json:"status"`
+	}
+	if err := decode(r, &input); err != nil {
+		s.problem(w, r, err)
+		return
+	}
+	ev, err := s.svc.SetEditionStatus(r.Context(), me, r.PathValue("eventId"), input.Status)
+	if err != nil {
+		s.problem(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, ev)
+}
+
+func (s *Server) adminStations(w http.ResponseWriter, r *http.Request, me app.Me) {
+	stations, err := s.svc.AdminStations(r.Context(), me, r.PathValue("eventId"))
+	if err != nil {
+		s.problem(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, stations)
+}
+
+func (s *Server) createStation(w http.ResponseWriter, r *http.Request, me app.Me) {
+	var input app.StationDetails
+	if err := decode(r, &input); err != nil {
+		s.problem(w, r, err)
+		return
+	}
+	station, err := s.svc.CreateStation(r.Context(), me, r.PathValue("eventId"), input)
+	if err != nil {
+		s.problem(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, station)
 }
 
 func (s *Server) analytics(w http.ResponseWriter, r *http.Request, me app.Me) {

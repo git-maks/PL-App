@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { guide } from '#lib/state/guide.svelte';
 	import { page } from '$app/state';
 	import { fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { app, errorMessage } from '#lib/state/app.svelte';
+	import { isDemo } from '#lib/api';
 	import { href } from '#lib/paths';
 	import { pixelateFile } from '#lib/avatar/pixelate';
 	import { AVATAR_PRESETS, renderPreset } from '#lib/avatar/presets';
@@ -17,7 +19,6 @@
 	import PixelAvatar from '#lib/components/PixelAvatar.svelte';
 	import LinearProgress from '#lib/components/LinearProgress.svelte';
 	import IconButton from '#lib/components/IconButton.svelte';
-	import InstallCard from '#lib/components/InstallCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 
 	const next = $derived(page.url.searchParams.get('next'));
@@ -193,7 +194,14 @@
 						</button>
 					{/each}
 				</div>
-				<p class="body-small muted">Zdjęcie przetwarzamy wyłącznie na Twoim telefonie i od razu je odrzucamy – do gry trafia tylko obrazek 48×48 pikseli.</p>
+				<p class="body-small muted">
+					Zdjęcie przetwarzamy wyłącznie na Twoim urządzeniu. Aplikacja nie zapisuje oryginału.
+					{#if isDemo}
+						W demie pomniejszony awatar (48 × 48 pikseli) zostaje w przeglądarce.
+					{:else}
+						Do gry wysyłamy tylko pomniejszony awatar (48 × 48 pikseli).
+					{/if}
+				</p>
 				<input bind:this={photoInput} class="visually-hidden" type="file" accept="image/*" capture="user" onchange={onFile} />
 				<input bind:this={galleryInput} class="visually-hidden" type="file" accept="image/*" onchange={onFile} />
 				<div class="row wrap center">
@@ -215,20 +223,27 @@
 				<Button full icon="check" loading={busy} onclick={saveAvatar}>{preview ? 'Zapisz awatar' : 'Pomiń – użyję pixelowego herbu'}</Button>
 			{:else}
 				<h1 class="headline-medium">Gotowe, {app.me?.nickname}!</h1>
-				<p class="body-medium muted">
-					Na razie wszystkie statystyki są na zero. Każda odwiedzona stacja doda punkty atrybutom, a Twoja ocena zdecyduje, jak
-					mocno.
-				</p>
+				<p class="body-medium muted">Odwiedzaj warsztaty, zbieraj punkty i odkryj kierunek dla siebie!</p>
 				<div class="zero">
 					{#each STAT_CODES as code (code)}
 						<StatBar {code} value={stats[code]} max={100} />
 					{/each}
 				</div>
-				<InstallCard />
 				<div class="tip body-medium">
 					<Icon name="lightbulb" />
-					<span>Kody QR pojawiają się na ekranie pod koniec zajęć. Zbierz {app.event?.config.minScansForCard ?? 5} ocenionych aktywności, aby odblokować kartę postaci.</span>
+					<span>
+						Pod koniec zajęć zeskanuj kod QR, który prowadzący pokaże na ekranie w sali. Na stacji bez ekranu kod może być dostępny na plakacie.
+						{#if app.event}
+							Kartę postaci odblokujesz po ocenieniu co najmniej {app.event.config.minScansForCard} aktywności.
+						{/if}
+					</span>
 				</div>
+				{#if !next && app.event}
+					<Button full variant="tonal" icon="explore" onclick={() => {
+						guide.step = 0;
+						finish();
+					}}>Rozpocznij samouczek</Button>
+				{/if}
 				<Button full icon="arrow_forward" onclick={finish}>Do panelu bohatera</Button>
 			{/if}
 		</section>

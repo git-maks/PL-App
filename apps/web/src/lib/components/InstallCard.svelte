@@ -3,6 +3,8 @@
 	import Card from './Card.svelte';
 	import Button from './Button.svelte';
 	import Icon from './Icon.svelte';
+
+	let { headingLevel = 3 }: { headingLevel?: 2 | 3 } = $props();
 </script>
 
 {#if !install.standalone && (install.deferred || install.ios)}
@@ -10,7 +12,7 @@
 		<div class="stack">
 			<div class="row">
 				<Icon name="add_box" />
-				<h3 class="title-medium">Dodaj UniQuest do ekranu głównego</h3>
+				<svelte:element this={`h${headingLevel}`} class="title-medium">Dodaj UniQuest do ekranu głównego</svelte:element>
 			</div>
 			{#if install.deferred}
 				<p class="body-medium muted">Aplikacja uruchomi się jak natywna, bez paska przeglądarki, i zadziała offline.</p>

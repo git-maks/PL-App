@@ -52,7 +52,7 @@
 
 <svelte:head><title>Mapa kampusu · UniQuest</title></svelte:head>
 
-<TopAppBar title="Mapa kampusu" back={true}>
+<TopAppBar title="Mapa kampusu" back={page.url.searchParams.has('poi') || undefined}>
 	{#snippet actions()}
 		<IconButton icon="zoom_out" label="Oddal" disabled={zoom <= 1} onclick={() => (zoom = Math.max(1, zoom - 0.5))} />
 		<IconButton icon="zoom_in" label="Przybliż" disabled={zoom >= 3} onclick={() => (zoom = Math.min(3, zoom + 0.5))} />

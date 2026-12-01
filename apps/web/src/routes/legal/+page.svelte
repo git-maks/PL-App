@@ -10,13 +10,7 @@
 	<p class="muted">Wersja robocza do akceptacji przez Politechnikę Lubelską i Inspektora Ochrony Danych.</p>
 
 	<h2 class="title-large">Zasady gry</h2>
-	<ol>
-		<li>UniQuest jest bezpłatną grą edukacyjną towarzyszącą wydarzeniom na kampusie Politechniki Lubelskiej.</li>
-		<li>Punkty zdobywa się, skanując kod QR wyświetlany na stacji pod koniec zajęć i oceniając zajęcia w skali 1–5. Każdą stację zalicza się raz.</li>
-		<li>Kody rotują co 30 sekund. Przesyłanie zdjęć kodów osobom nieobecnym jest niezgodne z zasadami gry.</li>
-		<li>Profil postaci i rekomendacje kierunków mają charakter informacyjny i nie wpływają na rekrutację na studia.</li>
-		<li>Pseudonimy i nazwy drużyn nie mogą naruszać dóbr osobistych ani zawierać treści obraźliwych – organizator może je zmienić.</li>
-	</ol>
+	<p><a href={href('/zasady')}>Przeczytaj zasady gry w UniQuest</a>.</p>
 
 	<h2 class="title-large">Prywatność</h2>
 	<h3 class="title-medium">Jakie dane przetwarzamy</h3>
@@ -43,7 +37,6 @@
 	.prose h2 {
 		margin-top: 16px;
 	}
-	.prose ol,
 	.prose ul {
 		margin: 0;
 		padding-left: 22px;

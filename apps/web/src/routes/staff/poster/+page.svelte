@@ -2,56 +2,85 @@
 	import { page } from '$app/state';
 	import { app, errorMessage } from '#lib/state/app.svelte';
 	import { href } from '#lib/paths';
-	import { time } from '#lib/time';
+	import type { StationPoster } from '#lib/api';
 	import AuthGate from '#lib/components/AuthGate.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import IconButton from '#lib/components/IconButton.svelte';
 	import QrCode from '#lib/qr/QrCode.svelte';
 
-	// Printable fallback for stations without a screen: a static code that the server accepts
-	// only while the station's scan window is open (spec §8.3).
-	const id = $derived(page.url.searchParams.get('id') ?? '');
-	const station = $derived(app.stationById.get(id));
-	let payload = $state<string | null>(null);
+	const id = $derived(page.url.searchParams.get('id'));
+	const edition = $derived(page.url.searchParams.get('edycja'));
+	const back = $derived(href(edition ? '/admin/stations?edycja=' + encodeURIComponent(edition) : '/staff'));
+	let poster = $state<StationPoster | null>(null);
 	let error = $state<string | null>(null);
+	let qr = $state<HTMLDivElement>();
+	const formatSlot = $derived(poster && new Intl.DateTimeFormat('pl-PL', {
+		timeZone: poster.timezone, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'
+	}));
 
 	$effect(() => {
-		if (!app.me || !id || payload) return;
-		app.api.stationPoster(id).then(
-			(p) => (payload = p),
-			(e) => (error = errorMessage(e))
+		const stationID = id;
+		poster = null;
+		error = null;
+		if (!app.me || !stationID) return;
+		let current = true;
+		app.api.stationPoster(stationID).then(
+			(result) => { if (current) poster = result; },
+			(err) => { if (current) error = errorMessage(err); }
 		);
+		return () => { current = false; };
 	});
+
+	function download() {
+		const svg = qr?.querySelector('svg');
+		if (!poster || !svg) return;
+		const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = `uniquest-${poster.station.slug}.svg`;
+		a.click();
+		setTimeout(() => URL.revokeObjectURL(url), 5000);
+	}
 </script>
 
 <svelte:head><title>Plakat stacji · UniQuest</title></svelte:head>
 
 <AuthGate>
 	<div class="actions no-print">
-		<IconButton icon="close" label="Zamknij" href={href('/staff')} />
+		<IconButton icon="close" label="Zamknij" href={back} />
 		<span class="spacer"></span>
-		<Button variant="tonal" icon="download" disabled={!payload} onclick={() => print()}>Drukuj</Button>
+		<Button variant="outlined" icon="download" disabled={!poster} onclick={download}>Pobierz QR (SVG)</Button>
+		<Button variant="tonal" disabled={!poster} onclick={() => print()}>Drukuj / zapisz PDF</Button>
 	</div>
-	<article class="poster">
-		<p class="kicker label-large">UniQuest · Politechnika Lubelska</p>
-		<h1 class="headline-medium">{station?.name ?? 'Stacja'}</h1>
-		{#if error}
-			<p role="alert">{error}</p>
-		{:else if payload}
-			<QrCode text={payload} size={360} label="Kod QR stacji {station?.name ?? ''}" />
-		{/if}
-		<p class="title-medium">Zeskanuj aparatem lub w aplikacji, aby zdobyć punkty</p>
-		{#if station?.sessions.length}
-			<p class="body-medium">{station.sessions.map((s) => `${time(s.startsAt)}–${time(s.endsAt)}`).join(' · ')}</p>
-		{/if}
-		<p class="body-small note">Kod działa tylko w czasie otwartego okna skanowania tej stacji.</p>
-	</article>
+	{#if error}
+		<p class="poster" role="alert">{error}</p>
+	{:else if poster && formatSlot}
+		<article class="poster">
+			<p class="kicker label-large">UniQuest · Politechnika Lubelska</p>
+			<p class="body-medium">{poster.eventName}</p>
+			<h1 class="headline-medium">{poster.station.name}</h1>
+			<div class="qr" bind:this={qr}>
+				<QrCode text={poster.payload} size={360} label="Kod QR stacji {poster.station.name}" />
+			</div>
+			<p class="title-medium">Zeskanuj kod i oceń zajęcia</p>
+			{#each poster.station.sessions as slot (slot.id)}
+				<p class="body-medium">{formatSlot.formatRange(new Date(slot.startsAt), new Date(slot.endsAt))}{slot.room ? ' · ' + slot.room : ''}</p>
+			{/each}
+			<p class="body-small note">Kod działa podczas tej edycji w otwartym oknie skanowania stacji.</p>
+		</article>
+	{:else if id}
+		<p class="poster" role="status">Przygotowuję plakat…</p>
+	{:else}
+		<p class="poster">Wybierz stację, aby otworzyć plakat.</p>
+	{/if}
 </AuthGate>
 
 <style>
 	.actions {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
+		gap: 8px;
 		padding: 8px 12px;
 	}
 	.poster {
@@ -61,29 +90,22 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 16px;
+		gap: 12px;
 		text-align: center;
 	}
-	.poster :global(svg) {
+	.qr {
 		width: min(100%, 360px);
-		height: auto;
 	}
 	.kicker {
 		color: var(--md-sys-color-primary);
-		margin: 0;
-	}
-	h1 {
-		margin: 0;
 	}
 	.note {
 		color: var(--md-sys-color-on-surface-variant);
 	}
 	@media print {
-		.no-print {
-			display: none !important;
-		}
-		.poster {
-			color: #000;
-		}
+		.no-print { display: none !important; }
+		:global(body) { background: white; }
+		.poster, .kicker, .note { color: black; }
+		.poster { break-inside: avoid; }
 	}
 </style>

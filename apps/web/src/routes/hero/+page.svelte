@@ -17,7 +17,6 @@
 	import LinearProgress from '#lib/components/LinearProgress.svelte';
 	import ListItem from '#lib/components/ListItem.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import StatIcon from '#lib/components/StatIcon.svelte';
 
 	const p = $derived(app.progress);
 	const stats = $derived(p?.stats ?? emptyStats());
@@ -25,7 +24,6 @@
 	const ranked = $derived([...STAT_CODES].sort((a, b) => stats[b] - stats[a]));
 	const title = $derived(titleFor(p?.titleKey));
 	const pending = $derived(p?.scans.filter((s) => s.rating === null) ?? []);
-	const recent = $derived(p?.scans.filter((s) => s.rating !== null).slice(0, 5) ?? []);
 
 	// Show the gains from the last rating for a moment, then settle.
 	let deltas = $state(app.lastDeltas);
@@ -51,9 +49,12 @@
 				</span>
 			</a>
 			<span class="spacer"></span>
-			<IconButton icon={app.unread ? 'notifications_active' : 'notifications'} label="Powiadomienia{app.unread ? ` (${app.unread} nowych)` : ''}" href={href('/notifications')} />
 			<IconButton icon="settings" label="Ustawienia" href={href('/settings')} />
 		</header>
+
+		<Button variant="outlined" full icon={app.unread ? 'notifications_active' : 'notifications'} href={href('/notifications')}>
+			Powiadomienia{app.unread ? ` (nowe: ${app.unread})` : ''}
+		</Button>
 
 		{#if !app.event}
 			<Card variant="tertiary">
@@ -160,23 +161,10 @@
 			</section>
 		{/if}
 
-		{#if recent.length}
-			<section class="stack" aria-labelledby="recent-h">
-				<h2 id="recent-h" class="section-title">Ostatnie aktywności</h2>
-				<Card variant="outlined" padding={false}>
-					{#each recent as s (s.id)}
-						{@const top = STAT_CODES.filter((c) => s.deltas[c] > 0).sort((a, b) => s.deltas[b] - s.deltas[a])[0]}
-						<ListItem headline={s.stationName} supporting="Ocena {s.rating}/5 · +{Math.round(STAT_CODES.reduce((a, c) => a + s.deltas[c], 0))} XP{s.team ? ' · bonus drużynowy' : s.teamStatus === 'pending' ? ' · czekamy na drużynę' : ''}">
-							{#snippet leading()}
-								{#if top}<span class="lead-ic" style="color: {statByCode[top].color}"><StatIcon code={top} size={20} /></span>{/if}
-							{/snippet}
-						</ListItem>
-					{/each}
-				</Card>
-			</section>
-		{/if}
-
 		<Button variant="tonal" icon="qr_code_scanner" href={href('/scan')} full>Skanuj kod stacji</Button>
+		{#if app.event}
+			<Button variant="text" icon="groups" href={href('/team')} full>Moja drużyna</Button>
+		{/if}
 	</div>
 </AuthGate>
 
@@ -283,13 +271,5 @@
 		place-items: center;
 		background: var(--md-sys-color-tertiary);
 		color: var(--md-sys-color-on-tertiary);
-	}
-	.lead-ic {
-		width: 40px;
-		height: 40px;
-		display: grid;
-		place-items: center;
-		border-radius: 12px;
-		background: var(--md-sys-color-surface-container-high);
 	}
 </style>

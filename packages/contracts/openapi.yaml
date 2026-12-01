@@ -348,7 +348,7 @@ paths:
       summary: Static poster payload (fallback for stations without a screen; valid only in the scan window)
       parameters: [{ $ref: '#/components/parameters/StationId' }]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, required: [payload], properties: { payload: { type: string } } } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/StationPoster' } } } }
         '403': { $ref: '#/components/responses/Problem' }
   /staff/stations/{stationId}/window:
     post:
@@ -360,6 +360,58 @@ paths:
         content: { application/json: { schema: { $ref: '#/components/schemas/ScanWindowRequest' } } }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/StaffStation' } } } }
+
+  /admin/events:
+    get:
+      tags: [admin]
+      summary: List draft, active and finished editions
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Event' } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [admin]
+      summary: Create a draft edition in Europe/Warsaw
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EditionInput' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Event' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/events/{eventId}:
+    patch:
+      tags: [admin]
+      summary: Activate a draft edition or finish an active edition
+      parameters: [{ $ref: '#/components/parameters/EventId' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EditionStatus' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Event' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /admin/events/{eventId}/stations:
+    get:
+      tags: [admin]
+      summary: List all stations and their assigned moderators, including archived stations
+      parameters: [{ $ref: '#/components/parameters/EventId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AdminStation' } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [admin]
+      summary: Create a station with a schedule and a unique QR identity for this edition
+      parameters: [{ $ref: '#/components/parameters/EventId' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/StationDetails' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Station' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
 
   /admin/events/{eventId}/analytics:
     get:
@@ -379,7 +431,7 @@ paths:
   /admin/stations/{stationId}:
     patch:
       tags: [admin]
-      summary: Update station weights, points, team mode or staff
+      summary: Update station details, weights, team mode, moderators or archive status
       parameters: [{ $ref: '#/components/parameters/StationId' }]
       requestBody:
         required: true
@@ -812,9 +864,61 @@ components:
         open: { type: boolean }
         minutes: { type: integer, minimum: 1, maximum: 120, default: 15 }
 
+    EditionInput:
+      type: object
+      required: [name, startsAt, endsAt]
+      properties:
+        name: { type: string, maxLength: 120 }
+        startsAt: { type: string, description: Local date and time in Europe/Warsaw (YYYY-MM-DDTHH:mm) }
+        endsAt: { type: string, description: Local date and time in Europe/Warsaw (YYYY-MM-DDTHH:mm) }
+    EditionStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [active, finished] }
+    AdminStation:
+      type: object
+      required: [station, archived, staffEmails]
+      properties:
+        station: { $ref: '#/components/schemas/Station' }
+        archived: { type: boolean }
+        staffEmails: { type: array, items: { type: string, format: email } }
+    StationDetails:
+      type: object
+      required: [name, description, kind, faculty, poi, sessions]
+      properties:
+        name: { type: string, maxLength: 120 }
+        description: { type: string, maxLength: 1000 }
+        kind: { type: string, enum: [workshop, presentation, show, place] }
+        faculty: { type: [string, 'null'] }
+        poi: { type: string }
+        sessions:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: '#/components/schemas/StationSlotInput' }
+    StationSlotInput:
+      type: object
+      required: [room, startsAt, endsAt]
+      properties:
+        id: { type: string, format: uuid, description: Preserve the ID of an existing slot when editing }
+        room: { type: string, maxLength: 120 }
+        startsAt: { type: string, description: Local date and time in the edition timezone (YYYY-MM-DDTHH:mm) }
+        endsAt: { type: string, description: Local date and time in the edition timezone (YYYY-MM-DDTHH:mm) }
+    StationPoster:
+      type: object
+      required: [payload, station, eventName, timezone]
+      properties:
+        payload: { type: string }
+        station: { $ref: '#/components/schemas/Station' }
+        eventName: { type: string }
+        timezone: { type: string }
+
     StationPatch:
       type: object
       properties:
+        details: { $ref: '#/components/schemas/StationDetails' }
+        archived: { type: boolean }
         basePoints: { type: integer, minimum: 1, maximum: 1000 }
         weights: { $ref: '#/components/schemas/StatVector' }
         teamMinMembers: { type: [integer, 'null'] }

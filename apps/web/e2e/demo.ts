@@ -32,6 +32,26 @@ export async function onboard(page: Page, nickname = 'Testowy Bohater') {
 	await page.waitForURL('**/hero');
 }
 
+/** On first use, the manual entry action is either in the consent dialog or on the scanner. */
+export async function scanManualCode(page: Page, code: string) {
+	await page.goto('/scan');
+	const showConsent = await page.evaluate(async () => {
+		try {
+			const permission = await navigator.permissions?.query({ name: 'camera' as PermissionName });
+			return !permission || permission.state === 'prompt';
+		} catch {
+			return true;
+		}
+	});
+	const entry = showConsent ? page.getByRole('dialog', { name: 'Dostęp do aparatu' }) : page.getByRole('main');
+	await entry.getByRole('button', { name: 'Wpisz kod ręcznie', exact: true }).click();
+
+	const form = page.getByRole('dialog', { name: 'Wpisz kod stacji' });
+	await form.getByRole('textbox', { name: 'Kod stacji' }).fill(code);
+	await form.getByRole('button', { name: 'Zatwierdź', exact: true }).click();
+	await page.waitForURL(/\/scan\/rate\?id=/);
+}
+
 /** Opens a station QR link (as the phone camera would) and rates the visit. */
 export async function visitAndRate(page: Page, slug: string, rating: number) {
 	await page.goto(staticPayload(slug).replace(ORIGIN, ''));

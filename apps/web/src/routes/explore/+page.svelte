@@ -49,15 +49,6 @@
 			{/if}
 		</section>
 	{:else}
-		<Card variant="primary">
-			<div class="stack">
-				<h2 class="title-large">{university.name}</h2>
-				<p class="body-medium">{university.intro}</p>
-			</div>
-		</Card>
-
-		<FactsCarousel facts={university.didYouKnow} />
-
 		<div class="grid">
 			{#each sections as s (s.path)}
 				<a class="tile interactive" href={href(s.path)}>
@@ -67,6 +58,16 @@
 				</a>
 			{/each}
 		</div>
+
+		<Card variant="primary">
+			<div class="stack">
+				<h2 class="title-large">{university.name}</h2>
+				<p class="body-medium">{university.intro}</p>
+				<a class="history-link label-large" href={href('/explore/uczelnia#historia')}>Poznaj historię uczelni</a>
+			</div>
+		</Card>
+
+		<FactsCarousel facts={university.didYouKnow} />
 	{/if}
 </div>
 
@@ -99,6 +100,10 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 		gap: 14px;
+	}
+	.history-link {
+		align-self: flex-start;
+		color: inherit;
 	}
 	.tile {
 		display: flex;

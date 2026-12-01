@@ -2,7 +2,7 @@ module github.com/git-maks/pl-app
 
 go 1.26.0
 
-toolchain go1.26.9
+toolchain go1.26.11
 
 require (
 	github.com/SherClockHolmes/webpush-go v1.4.0

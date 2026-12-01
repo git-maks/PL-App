@@ -9,7 +9,7 @@
 	}: { text: string; size?: number; label: string; ecc?: 'L' | 'M' | 'Q' | 'H' } = $props();
 
 	const ECC = { L: qrcodegen.QrCode.Ecc.LOW, M: qrcodegen.QrCode.Ecc.MEDIUM, Q: qrcodegen.QrCode.Ecc.QUARTILE, H: qrcodegen.QrCode.Ecc.HIGH };
-	const BORDER = 3;
+	const BORDER = 4;
 
 	const qr = $derived(qrcodegen.QrCode.encodeText(text, ECC[ecc]));
 	const path = $derived.by(() => {

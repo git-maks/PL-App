@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { guide } from '#lib/state/guide.svelte';
 	import { version } from '$app/env';
 	import { app, errorMessage } from '#lib/state/app.svelte';
 	import { href } from '#lib/paths';
@@ -238,11 +239,20 @@
 			</Card>
 		{/if}
 
+		<h2 class="section-title">Pomoc</h2>
+		<Card variant="outlined" padding={false}>
+			<ListItem icon="info" headline="Zasady gry" href={href('/zasady?z=ustawienia')} />
+			<ListItem icon="explore" headline="Uruchom samouczek" onclick={async () => {
+				await goto(href('/hero'));
+				guide.step = 0;
+			}} />
+		</Card>
+
 		<h2 class="section-title">Prywatność</h2>
 		<Card variant="outlined" padding={false}>
 			<ListItem icon="download" headline="Pobierz moje dane" supporting="Plik JSON ze wszystkimi danymi konta" onclick={exportData} />
 			<ListItem icon="delete" headline="Usuń konto" supporting="Trwale usuwa bohatera, skany i drużynę" onclick={() => (deleteOpen = true)} />
-			<ListItem icon="info" headline="Zasady gry i polityka prywatności" href={href('/legal')} />
+			<ListItem icon="info" headline="Polityka prywatności" href={href('/legal')} />
 		</Card>
 		<p class="body-small muted center">UniQuest {isDemo ? 'demo' : ''} · wersja {version.slice(0, 12)}</p>
 	</div>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { onboard } from '../e2e/demo';
+import { onboard, scanManualCode } from '../e2e/demo';
 
 // Requires: `uniquest seed -admin admin@pollub.test` and the server running with
 // UQ_DEV_LOGIN_CODES=true (login codes are shown in the UI instead of e-mailed).
@@ -28,13 +28,7 @@ test('staff display → manual code → rating → XP, against the Go backend', 
 
 	const page = await (await browser.newContext()).newPage();
 	await onboard(page, 'Gracz z kodu');
-	await page.goto('/scan');
-	// Our own modal explains the camera before the browser asks; choose the manual code instead.
-	const cameraModal = page.getByRole('dialog', { name: 'Dostęp do aparatu' });
-	await cameraModal.getByRole('button', { name: 'Wpisz kod ręcznie' }).click();
-	await page.getByRole('textbox', { name: 'Kod stacji' }).fill(code);
-	await page.getByRole('button', { name: 'Zatwierdź', exact: true }).click();
-	await page.waitForURL(/\/scan\/rate\?id=/);
+	await scanManualCode(page, code);
 	await page.getByRole('button', { name: 'Zatwierdź ocenę' }).click();
 	await expect(page.getByText(/^\+\d+ XP$/)).toBeVisible();
 	await page.getByRole('link', { name: 'Panel bohatera' }).click();
@@ -82,4 +76,41 @@ test('printable poster: the static station code is accepted by the server', asyn
 	await player.goto(new URL(payload).pathname);
 	await player.waitForURL(/\/scan\/rate\?id=/);
 	await expect(player.getByRole('button', { name: 'Zatwierdź ocenę' })).toBeVisible();
+});
+
+test('administrator prepares a station and downloads a QR poster from a draft edition', async ({ page }) => {
+	await loginAsAdmin(page);
+	await page.goto('/admin');
+	await page.getByRole('link', { name: 'Zarządzaj edycjami i stacjami' }).click();
+	await page.getByRole('button', { name: 'Nowa edycja' }).click();
+	await page.getByLabel('Nazwa edycji').fill('Edycja testowa');
+	await page.getByLabel('Początek edycji').fill('2027-05-01T09:00');
+	await page.getByLabel('Koniec edycji').fill('2027-05-01T16:00');
+	await page.getByRole('button', { name: 'Zapisz szkic' }).click();
+	await expect(page.getByRole('combobox', { name: 'Edycja', exact: true }).locator('option:checked')).toHaveText('Edycja testowa · Szkic');
+
+	await page.getByRole('button', { name: 'Dodaj stację' }).click();
+	await page.getByLabel('Nazwa stacji').fill('Pracownia prototypów');
+	await page.getByRole('combobox', { name: 'Miejsce na mapie', exact: true }).selectOption({ label: 'Wydział Mechaniczny' });
+	await page.getByLabel('Koniec zajęć').fill('2027-05-01T10:00');
+	await page.getByRole('button', { name: 'Zapisz stację' }).click();
+	await expect(page.getByRole('heading', { name: 'Pracownia prototypów' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Przypisz moderatorów' }).click();
+	await page.getByLabel('E-maile moderatorów').fill('admin@pollub.test');
+	await page.getByRole('button', { name: 'Zapisz moderatorów' }).click();
+	await expect(page.getByText('Moderatorzy: admin@pollub.test')).toBeVisible();
+
+	await page.getByRole('link', { name: 'Plakat QR' }).click();
+	await expect(page.getByRole('heading', { name: 'Pracownia prototypów' })).toBeVisible();
+	await expect(page.getByText('Edycja testowa', { exact: true })).toBeVisible();
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		page.getByRole('button', { name: 'Pobierz QR (SVG)' }).click()
+	]);
+	expect(download.suggestedFilename()).toMatch(/\.svg$/);
+	expect(await download.failure()).toBeNull();
+
+	await page.getByRole('link', { name: 'Zamknij' }).click();
+	await expect(page.getByRole('combobox', { name: 'Edycja', exact: true }).locator('option:checked')).toHaveText('Edycja testowa · Szkic');
 });

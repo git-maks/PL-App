@@ -3,21 +3,32 @@
 	import { app, errorMessage } from '#lib/state/app.svelte';
 	import { href } from '#lib/paths';
 	import { poiById } from '#lib/content/campus';
+	import { faculties, facultyByCode } from '#lib/content';
+	import { normalize } from '#lib/content/search';
 	import { time } from '#lib/time';
 	import { enablePush } from '#lib/pwa/push';
 	import { toast } from '#lib/state/toast.svelte';
 	import TopAppBar from '#lib/components/TopAppBar.svelte';
-	import Chip from '#lib/components/Chip.svelte';
+	import TextField from '#lib/components/TextField.svelte';
 	import Card from '#lib/components/Card.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import IconButton from '#lib/components/IconButton.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import type { Session, Station } from '#lib/api';
 
-	const FACULTIES = ['WM', 'WEiI', 'WBiA', 'WIŚiE', 'WZ', 'WMiIT'];
 	const KIND: Record<Station['kind'], string> = { workshop: 'Warsztat', presentation: 'Prezentacja', show: 'Pokaz', place: 'Miejsce' };
+	// The faculty marks supply the hues. The two orange marks are separated towards copper and red.
+	const facultyColors: Partial<Record<string, string>> = {
+		WM: '#cb6a24',
+		WEiI: '#c69a00',
+		WBiA: '#7c8390',
+		WIŚiE: '#21883c',
+		WZ: '#306aa8',
+		WMiIT: '#cb464e'
+	};
 
 	let filter = $state<string | null>(null);
+	let query = $state('');
 	let now = $state(Date.now());
 	const tick = setInterval(() => (now = Date.now()), 30_000);
 	onDestroy(() => clearInterval(tick));
@@ -31,8 +42,10 @@
 	}
 	const items = $derived.by(() => {
 		const out: Item[] = [];
+		const search = normalize(query.trim());
 		for (const st of app.stations) {
 			if (filter === 'other' ? st.faculty !== null : filter && st.faculty !== filter) continue;
+			if (search && !normalize(st.name).includes(search)) continue;
 			for (const se of st.sessions) {
 				const start = new Date(se.startsAt).getTime();
 				const end = new Date(se.endsAt).getTime();
@@ -73,11 +86,7 @@
 
 <svelte:head><title>Zadania · UniQuest</title></svelte:head>
 
-<TopAppBar title="Zadania" compact>
-	{#snippet actions()}
-		<IconButton icon="map" label="Mapa kampusu" href={href('/map')} />
-	{/snippet}
-</TopAppBar>
+<TopAppBar title="Zadania" compact />
 
 <div class="page">
 	{#if !app.ready}
@@ -97,12 +106,23 @@
 			</div>
 		</Card>
 
-		<div class="chips" role="group" aria-label="Filtruj według wydziału">
-			<Chip selected={filter === null} onclick={() => (filter = null)}>Wszystkie</Chip>
-			{#each FACULTIES as f (f)}
-				<Chip selected={filter === f} onclick={() => (filter = filter === f ? null : f)}>{f}</Chip>
-			{/each}
-			<Chip selected={filter === 'other'} onclick={() => (filter = filter === 'other' ? null : 'other')}>Kampus</Chip>
+		<div role="search" aria-label="Warsztaty">
+			<TextField type="search" label="Szukaj warsztatu" bind:value={query} />
+		</div>
+		<label class="filter">
+			<span class="label-large">Wydział</span>
+			<select bind:value={filter}>
+				<option value={null}>Wszystkie</option>
+				{#each faculties as faculty (faculty.code)}
+					<option value={faculty.code}>{faculty.name}</option>
+				{/each}
+				<option value="other">Kampus</option>
+			</select>
+		</label>
+		<div role="status" class:visually-hidden={items.length > 0}>
+			{#if items.length === 0}
+				<p class="body-medium muted">Brak zajęć pasujących do wyszukiwania i filtrów.</p>
+			{/if}
 		</div>
 
 		{#each groups as g (g.key)}
@@ -111,19 +131,28 @@
 				{#each g.items as { station, session } (session.id)}
 					{@const done = visited.has(station.id)}
 					{@const reminded = app.reminders.includes(session.id)}
-					<article class="quest" class:done class:past={g.key === 'past'}>
-						<div class="time">
-							<span class="title-small">{time(session.startsAt)}</span>
-							<span class="body-small muted">{time(session.endsAt)}</span>
-						</div>
+					{@const faculty = station.faculty ? facultyByCode[station.faculty] : undefined}
+					<article class="quest" class:done style:--faculty-accent={faculty && facultyColors[faculty.code]}>
 						<div class="body">
 							<div class="meta label-small">
+								<span class="time muted">
+									<time datetime={session.startsAt}>{time(session.startsAt)}</time> - <time datetime={session.endsAt}>{time(session.endsAt)}</time>
+								</span>
 								<span>{KIND[station.kind]}</span>
-								{#if station.faculty}<span>· {station.faculty}</span>{/if}
 								{#if station.team}<span class="team"><Icon name="groups" size={14} /> drużynowe</span>{/if}
 							</div>
-							<h3 class="title-medium">{station.name}</h3>
-							<p class="body-small muted">{station.description}</p>
+							{#if station.description || faculty}
+								<details>
+									<summary class="title-medium">
+										{station.name}
+										<Icon name="chevron_right" size={20} />
+									</summary>
+									{#if station.description}<p class="body-small muted description">{station.description}</p>{/if}
+									{#if faculty}<p class="body-small muted description">{faculty.name}</p>{/if}
+								</details>
+							{:else}
+								<h3 class="title-medium">{station.name}</h3>
+							{/if}
 							<a class="where body-small" href={href('/map?poi=' + station.poi)}>
 								<Icon name="location_on" size={16} />{poiById[station.poi]?.name ?? station.poi}{session.room ? ` · ${session.room}` : ''}
 							</a>
@@ -146,13 +175,18 @@
 	.grow {
 		flex: 1;
 	}
-	.chips {
-		display: flex;
-		gap: 8px;
-		overflow-x: auto;
-		margin: 0 calc(-1 * var(--uq-gutter));
-		padding: 0 var(--uq-gutter) 4px;
-		scrollbar-width: none;
+	.filter {
+		display: grid;
+		gap: 4px;
+	}
+	.filter select {
+		width: 100%;
+		min-height: 48px;
+		padding: 0 12px;
+		border: 1px solid var(--md-sys-color-outline);
+		border-radius: var(--md-sys-shape-corner-extra-small);
+		background: var(--md-sys-color-surface);
+		font: var(--md-sys-typescale-body-medium);
 	}
 	.quest {
 		display: flex;
@@ -160,22 +194,18 @@
 		padding: 12px;
 		border-radius: var(--md-sys-shape-corner-large);
 		background: var(--md-sys-color-surface-container-low);
+		background: color-mix(in srgb, var(--faculty-accent, transparent) 9%, var(--md-sys-color-surface-container-low));
 		border: 1px solid var(--md-sys-color-outline-variant);
+		border-inline-start: 4px solid var(--faculty-accent, var(--md-sys-color-outline-variant));
 	}
 	.quest.done {
 		background: color-mix(in srgb, var(--md-sys-color-success-container) 45%, var(--md-sys-color-surface));
-		border-color: transparent;
-	}
-	.quest.past:not(.done) {
-		opacity: 0.6;
+		border-color: var(--md-sys-color-success-container);
+		border-inline-start-color: var(--faculty-accent, var(--md-sys-color-success));
 	}
 	.time {
-		width: 48px;
-		flex: none;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		padding-top: 2px;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
 	.body {
 		flex: 1;
@@ -186,7 +216,8 @@
 	}
 	.meta {
 		display: flex;
-		gap: 6px;
+		flex-wrap: wrap;
+		gap: 4px 10px;
 		align-items: center;
 		color: var(--md-sys-color-primary);
 		text-transform: uppercase;
@@ -203,6 +234,32 @@
 		align-items: center;
 		gap: 4px;
 		text-decoration: none;
+	}
+	summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		min-height: 32px;
+		list-style: none;
+		cursor: pointer;
+		overflow-wrap: anywhere;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary :global(svg),
+	.where :global(svg) {
+		flex: none;
+	}
+	summary :global(svg) {
+		transform: rotate(90deg);
+	}
+	details[open] summary :global(svg) {
+		transform: rotate(-90deg);
+	}
+	.description {
+		margin-top: 4px;
 	}
 	.side {
 		flex: none;

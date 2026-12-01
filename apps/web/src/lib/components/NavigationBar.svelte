@@ -13,24 +13,34 @@
 
 <script lang="ts">
 	import Icon from './Icon.svelte';
+	import { href } from '#lib/paths';
 
-	let { items }: { items: NavItem[] } = $props();
+	let { items, guideIndex }: { items: NavItem[]; guideIndex?: number } = $props();
 </script>
 
 <nav class="nav" aria-label="Główna nawigacja">
-	<ul>
-		{#each items as item (item.href)}
-			<li>
-				<a href={item.href} class="item" class:active={item.active} class:primary={item.primary} aria-current={item.active ? 'page' : undefined}>
-					<span class="indicator interactive">
-						<Icon name={item.icon} />
-						{#if item.badge}<span class="badge" aria-label="{item.badge} nowych">{item.badge}</span>{/if}
-					</span>
-					<span class="label">{item.label}</span>
-				</a>
-			</li>
-		{/each}
-	</ul>
+	<div class="rail">
+		{#if guideIndex !== undefined}
+			<span class="mascot" style:left={`calc(8px + (100% - 16px) * ${(guideIndex + 0.5) / items.length})`}>
+				{#key guideIndex}
+					<img src={href('/icons/icon.svg')} width="36" height="36" alt="" />
+				{/key}
+			</span>
+		{/if}
+		<ul>
+			{#each items as item, i (item.href)}
+				<li>
+					<a href={item.href} class="item" class:active={item.active} class:guided={i === guideIndex} class:primary={item.primary} aria-current={item.active ? 'page' : undefined}>
+						<span class="indicator interactive">
+							<Icon name={item.icon} />
+							{#if item.badge}<span class="badge" aria-label="{item.badge} nowych">{item.badge}</span>{/if}
+						</span>
+						<span class="label">{item.label}</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	</div>
 </nav>
 
 <style>
@@ -43,6 +53,36 @@
 		background: var(--md-sys-color-surface-container);
 		padding-bottom: var(--uq-safe-bottom);
 	}
+	.rail {
+		position: relative;
+		max-width: var(--uq-max-width);
+		margin-inline: auto;
+	}
+	.mascot {
+		position: absolute;
+		top: -26px;
+		z-index: 1;
+		image-rendering: pixelated;
+		transform: translateX(-50%);
+		transition: left 360ms ease-in-out;
+		pointer-events: none;
+	}
+	.mascot img {
+		animation: steps 120ms ease-in-out 3 alternate;
+	}
+	@keyframes steps {
+		to { transform: translateY(-4px) rotate(5deg); }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.mascot { transition: none; }
+		.mascot img { animation: none; }
+	}
+	:global(:root[data-motion='reduced']) .mascot { transition: none; }
+	:global(:root[data-motion='reduced']) .mascot img { animation: none; }
+	.guided .indicator {
+		outline: 2px solid var(--md-sys-color-primary);
+		outline-offset: 3px;
+	}
 	ul {
 		list-style: none;
 		margin: 0 auto;
@@ -50,7 +90,7 @@
 		max-width: var(--uq-max-width);
 		height: var(--uq-nav-height);
 		display: grid;
-		grid-template-columns: repeat(5, 1fr);
+		grid-template-columns: repeat(5, minmax(0, 1fr));
 	}
 	.item {
 		height: 100%;
@@ -65,7 +105,7 @@
 	}
 	.indicator {
 		position: relative;
-		width: 64px;
+		width: min(64px, 100%);
 		height: 32px;
 		border-radius: 16px;
 		display: grid;
@@ -99,7 +139,7 @@
 		opacity: 1;
 	}
 	.primary .indicator {
-		width: 56px;
+		width: min(56px, 100%);
 		height: 40px;
 		border-radius: 14px;
 		margin-top: -8px;

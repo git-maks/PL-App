@@ -27,6 +27,12 @@ export type Problem = S['Problem'];
 export type ProblemCode = Problem['code'];
 export type PushSubscriptionDto = S['PushSubscription'];
 export type StationPatch = S['StationPatch'];
+export type StationPoster = S['StationPoster'];
+export type AdminStation = S['AdminStation'];
+export type StationDetails = S['StationDetails'];
+export type StationSlotInput = S['StationSlotInput'];
+export type EditionInput = S['EditionInput'];
+export type EditionStatus = S['EditionStatus']['status'];
 
 export type StreamEvent =
 	| { type: 'notification'; data: Notification }
@@ -98,9 +104,14 @@ export interface ApiClient {
 	staffStations(): Promise<StaffStation[]>;
 	stationQr(stationId: string): Promise<StationQr>;
 	/** Static poster payload for stations without a screen (valid only while the scan window is open). */
-	stationPoster(stationId: string): Promise<string>;
+	stationPoster(stationId: string): Promise<StationPoster>;
 	setScanWindow(stationId: string, open: boolean, minutes?: number): Promise<StaffStation>;
 
+	adminEvents(): Promise<Event[]>;
+	createEdition(input: EditionInput): Promise<Event>;
+	setEditionStatus(eventId: string, status: EditionStatus): Promise<Event>;
+	adminStations(eventId: string): Promise<AdminStation[]>;
+	createStation(eventId: string, input: StationDetails): Promise<Station>;
 	analytics(eventId: string): Promise<Analytics>;
 	analyticsCsvUrl(eventId: string): string | null;
 	patchStation(stationId: string, patch: StationPatch): Promise<Station>;

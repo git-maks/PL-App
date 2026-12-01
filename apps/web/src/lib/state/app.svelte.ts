@@ -87,11 +87,11 @@ class AppState {
 		addEventListener('online', () => {
 			this.online = true;
 			void this.flushQueue();
-			void this.refresh();
+			void this.reloadEvent().catch(() => this.refresh());
 		});
 		addEventListener('offline', () => (this.online = false));
 		document.addEventListener('visibilitychange', () => {
-			if (document.visibilityState === 'visible') void this.refresh();
+			if (document.visibilityState === 'visible') void this.reloadEvent().catch(() => this.refresh());
 		});
 		try {
 			this.queue = await listQueue();
@@ -106,10 +106,17 @@ class AppState {
 		setInterval(() => void this.flushQueue(), 30_000);
 	}
 
+	async reloadEvent() {
+		await this.loadEvent();
+		await this.refresh();
+	}
+
 	private async loadEvent() {
 		try {
-			this.event = await this.api.activeEvent();
-			this.stations = await this.api.stations(this.event.id);
+			const event = await this.api.activeEvent();
+			const stations = await this.api.stations(event.id);
+			this.event = event;
+			this.stations = stations;
 		} catch (e) {
 			if (!(e instanceof ApiError && e.code === 'no_active_event')) throw e;
 			this.event = null;
